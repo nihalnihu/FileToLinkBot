@@ -466,6 +466,7 @@ async def _lookup_tmdb_info(
     primary_ep = "tv" if is_series else "movie"
     secondary_ep = "movie" if is_series else "tv"
 
+    matched_ep = primary_ep
     results = await _search(primary_ep, year)
     best = _select_best_tmdb_result(results, title, year, expected_language)
     if not best and year is not None:
@@ -473,6 +474,7 @@ async def _lookup_tmdb_info(
         results = await _search(primary_ep, None)
         best = _select_best_tmdb_result(results, title, year, expected_language)
     if not best:
+        matched_ep = secondary_ep
         results = await _search(secondary_ep, year)
         best = _select_best_tmdb_result(results, title, year, expected_language)
         if not best and year is not None:
@@ -490,6 +492,7 @@ async def _lookup_tmdb_info(
     tmdb_lang = _LANG_CODE_MAP.get(raw_lang) or (raw_lang.upper() if len(raw_lang) == 2 else None)
     return {
         "tmdb_id": best.get("id"),
+        "media_type": matched_ep,
         "title": tmdb_title or None,
         "year": tmdb_year,
         "tmdb_year": rd[:4] if len(rd) >= 4 else None,
@@ -733,9 +736,15 @@ async def auto_clean_filename_with_ai(
                 episode=episode,
             )
 
+        resolved_media_type = (
+            tmdb_info.get("media_type") if tmdb_info else None
+        ) or ("tv" if is_series else "movie")
+        is_series = resolved_media_type == "tv"
+
         out: Dict[str, Any] = {
             "title": formatted_name,
             "clean_title": base_title,
+            "media_type": resolved_media_type,
             "is_series": is_series,
             "used_ai": used_ai,
             "matched_tmdb": bool(tmdb_info and tmdb_info.get("tmdb_id")),

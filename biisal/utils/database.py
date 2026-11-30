@@ -242,6 +242,15 @@ class Database:
         if "hidden_for_users" in updates:
             set_fields["hidden_for_users"] = bool(updates["hidden_for_users"])
 
+        if "is_series" in updates:
+            set_fields["is_series"] = bool(updates["is_series"])
+
+        if "media_type" in updates:
+            mt = str(updates["media_type"] or "").strip().lower()
+            if mt in ("movie", "tv"):
+                set_fields["media_type"] = mt
+                set_fields["is_series"] = mt == "tv"
+
         if "tmdb_id" in updates:
             raw_tmdb = updates["tmdb_id"]
             if raw_tmdb is None or str(raw_tmdb).strip() == "":

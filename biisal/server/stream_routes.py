@@ -96,6 +96,8 @@ def _format_video_row(row: dict, base_url: str) -> dict:
         "tmdb_title": row.get("tmdb_title"),
         "tmdb_poster": row.get("tmdb_poster"),
         "tmdb_year": row.get("tmdb_year"),
+        "media_type": row.get("media_type"),
+        "is_series": bool(row.get("is_series") or row.get("media_type") == "tv"),
         "year": row.get("year"),
         "quality": row.get("quality"),
         "language": row.get("language"),
