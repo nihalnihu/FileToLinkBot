@@ -15,6 +15,7 @@ class Database:
         self.bannedList = self.db.bannedList
         self.videos = self.db.videos
         self.thumbnails = self.db.thumbnails
+        self.settings = self.db.settings
 
     def new_user(self, id, name: str = None, username: str = None):
         doc = dict(
@@ -316,6 +317,54 @@ class Database:
             "deleted_videos": int(res_videos.deleted_count),
             "deleted_thumbnails": int(res_thumbs.deleted_count),
         }
+
+    async def get_ai_settings(self) -> dict:
+        doc = await self.settings.find_one(
+            {"_id": "gemini_ai_settings"},
+            {"_id": 0, "gemini_api_key": 1, "prompt_preset": 1, "updated_at": 1},
+        )
+        if not doc:
+            return {"gemini_api_key": "", "prompt_preset": "", "updated_at": None}
+        return {
+            "gemini_api_key": str(doc.get("gemini_api_key") or "").strip(),
+            "prompt_preset": str(doc.get("prompt_preset") or "").strip(),
+            "updated_at": doc.get("updated_at"),
+        }
+
+    async def save_ai_settings(
+        self,
+        gemini_api_key: Optional[str] = None,
+        prompt_preset: Optional[str] = None,
+    ) -> dict:
+        set_fields = {
+            "updated_at": datetime.datetime.utcnow().isoformat() + "Z",
+        }
+        unset_fields = {}
+
+        if gemini_api_key is not None:
+            clean_key = str(gemini_api_key).strip()
+            if clean_key:
+                set_fields["gemini_api_key"] = clean_key
+            else:
+                unset_fields["gemini_api_key"] = ""
+
+        if prompt_preset is not None:
+            clean_prompt = str(prompt_preset).strip()
+            if clean_prompt:
+                set_fields["prompt_preset"] = clean_prompt
+            else:
+                unset_fields["prompt_preset"] = ""
+
+        op = {"$set": set_fields}
+        if unset_fields:
+            op["$unset"] = unset_fields
+
+        await self.settings.update_one(
+            {"_id": "gemini_ai_settings"},
+            op,
+            upsert=True,
+        )
+        return await self.get_ai_settings()
 
     async def total_banned_count(self):
         return await self.bannedList.count_documents({})

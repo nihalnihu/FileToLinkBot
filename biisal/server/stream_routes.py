@@ -511,6 +511,14 @@ async def admin_ai_clean_video_handler(request: web.Request):
 
         from biisal.utils.ai_cleaner import auto_clean_filename_with_ai
 
+        ai_settings = await _video_db.get_ai_settings()
+        gemini_override = payload.get("gemini_api_key")
+        if gemini_override is None or not str(gemini_override).strip():
+            gemini_override = ai_settings.get("gemini_api_key")
+        prompt_preset = payload.get("prompt_preset")
+        if prompt_preset is None or not str(prompt_preset).strip():
+            prompt_preset = ai_settings.get("prompt_preset")
+
         msg_id = int(row["msg_id"])
         file_hash = str(row.get("hash") or "").strip()
         file_name = str(payload.get("file_name") or row.get("file_name") or "").strip()
@@ -519,14 +527,71 @@ async def admin_ai_clean_video_handler(request: web.Request):
             msg_id=msg_id,
             file_hash=file_hash,
             existing_title=payload.get("existing_title"),
-            gemini_api_key_override=payload.get("gemini_api_key"),
-            prompt_preset=payload.get("prompt_preset"),
+            gemini_api_key_override=gemini_override,
+            prompt_preset=prompt_preset,
             tmdb_api_key=payload.get("tmdb_api_key"),
             caption=payload.get("caption") or row.get("caption"),
         )
         if not result:
             return web.json_response({"ok": False, "error": "AI clean failed"}, status=502)
         return web.json_response({"ok": True, "suggestion": result})
+    except Exception as e:
+        logging.critical(e.with_traceback(None))
+        return web.json_response({"ok": False, "error": str(e)}, status=500)
+
+
+@routes.get("/api/admin/ai-settings", allow_head=True)
+async def admin_get_ai_settings_handler(request: web.Request):
+    if not _is_owner_request(request):
+        return web.json_response({"ok": False, "error": "Unauthorized"}, status=403)
+    try:
+        from biisal.utils.ai_cleaner import DEFAULT_PROMPT_PRESET
+
+        settings = await _video_db.get_ai_settings()
+        return web.json_response(
+            {
+                "ok": True,
+                "gemini_api_key": settings.get("gemini_api_key") or "",
+                "prompt_preset": settings.get("prompt_preset") or DEFAULT_PROMPT_PRESET,
+                "default_prompt_preset": DEFAULT_PROMPT_PRESET,
+                "updated_at": settings.get("updated_at"),
+            }
+        )
+    except Exception as e:
+        logging.critical(e.with_traceback(None))
+        return web.json_response({"ok": False, "error": str(e)}, status=500)
+
+
+@routes.post("/api/admin/ai-settings")
+@routes.put("/api/admin/ai-settings")
+async def admin_save_ai_settings_handler(request: web.Request):
+    if not _is_owner_request(request):
+        return web.json_response({"ok": False, "error": "Unauthorized"}, status=403)
+    try:
+        from biisal.utils.ai_cleaner import DEFAULT_PROMPT_PRESET
+
+        payload = await request.json()
+        if not isinstance(payload, dict):
+            return web.json_response({"ok": False, "error": "Invalid JSON body"}, status=400)
+
+        raw_key = payload.get("gemini_api_key") if "gemini_api_key" in payload else None
+        raw_prompt = payload.get("prompt_preset") if "prompt_preset" in payload else None
+        if raw_prompt is not None and str(raw_prompt).strip() == DEFAULT_PROMPT_PRESET:
+            raw_prompt = ""
+
+        saved = await _video_db.save_ai_settings(
+            gemini_api_key=raw_key,
+            prompt_preset=raw_prompt,
+        )
+        return web.json_response(
+            {
+                "ok": True,
+                "gemini_api_key": saved.get("gemini_api_key") or "",
+                "prompt_preset": saved.get("prompt_preset") or DEFAULT_PROMPT_PRESET,
+                "default_prompt_preset": DEFAULT_PROMPT_PRESET,
+                "updated_at": saved.get("updated_at"),
+            }
+        )
     except Exception as e:
         logging.critical(e.with_traceback(None))
         return web.json_response({"ok": False, "error": str(e)}, status=500)

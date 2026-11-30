@@ -32,11 +32,14 @@ async def _auto_clean_video_metadata(
     if os.environ.get("AUTO_AI_RENAME", "true").strip().lower() in ("0", "false", "no"):
         return
     try:
+        ai_settings = await db.get_ai_settings()
         updates = await auto_clean_filename_with_ai(
             file_name,
             msg_id=msg_id,
             file_hash=file_hash,
             caption=caption,
+            gemini_api_key_override=ai_settings.get("gemini_api_key"),
+            prompt_preset=ai_settings.get("prompt_preset"),
         )
         if updates:
             await db.update_video_metadata(str(msg_id), updates)

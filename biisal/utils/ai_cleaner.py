@@ -15,19 +15,26 @@ DEFAULT_PROMPT_PRESET = (
     'For series, include Season and Episode like "Breaking Bad S02E05 (2009) English 1080p".'
 )
 
-_ANALYZE_SYSTEM_PROMPT = (
-    "You analyze messy Telegram movie or TV series release filenames and verify the real movie/series title and year. "
-    'If it is a TV series/episode (e.g. S01E02, Season 2 Episode 5), set media_type to "tv" '
-    'and extract integer season and episode. Otherwise set media_type to "movie" and season/episode to null. '
-    "Respond ONLY with a single valid JSON object containing keys: "
-    "title (string: official clean movie or TV series name ONLY, correcting typos/abbreviations using your movie knowledge, WITHOUT season/episode, channel tags, URLs, codecs, file sizes, languages, or year), "
-    'media_type ("movie" or "tv"), '
-    "season (integer or null), episode (integer or null), "
-    "year (integer release year or null), "
-    'quality (string like "4K", "1080p", "720p", "480p", "HDRip" ONLY if present in filename, otherwise null), '
-    'filename_languages (string like "Malayalam" or "Tamil, Hindi" ONLY for languages explicitly mentioned in the filename, or null if none appear in the filename), '
-    'original_language (string: the exact primary original language of this movie or TV series, e.g. "Telugu", "Malayalam", "Tamil", "Hindi", "English", "Korean", "Japanese", or null).'
-)
+def build_analyze_system_prompt(prompt_preset: Optional[str] = None) -> str:
+    active_preset = (prompt_preset or "").strip() or DEFAULT_PROMPT_PRESET
+    return (
+        "You analyze messy Telegram movie or TV series release filenames and verify the real movie/series title and year. "
+        f"Follow this formatting instruction from the user for formatted_name: {active_preset} "
+        'If it is a TV series/episode (e.g. S01E02, Season 2 Episode 5), set media_type to "tv" '
+        'and extract integer season and episode. Otherwise set media_type to "movie" and season/episode to null. '
+        "Respond ONLY with a single valid JSON object containing keys: "
+        "title (string: official clean movie or TV series name ONLY, correcting typos/abbreviations using your movie knowledge, WITHOUT season/episode, channel tags, URLs, codecs, file sizes, languages, or year), "
+        "formatted_name (string: full corrected file name following the user formatting instruction), "
+        'media_type ("movie" or "tv"), '
+        "season (integer or null), episode (integer or null), "
+        "year (integer release year or null), "
+        'quality (string like "4K", "1080p", "720p", "480p", "HDRip" ONLY if present in filename, otherwise null), '
+        'filename_languages (string like "Malayalam" or "Tamil, Hindi" ONLY for languages explicitly mentioned in the filename, or null if none appear in the filename), '
+        'original_language (string: the exact primary original language of this movie or TV series, e.g. "Telugu", "Malayalam", "Tamil", "Hindi", "English", "Korean", "Japanese", or null).'
+    )
+
+
+_ANALYZE_SYSTEM_PROMPT = build_analyze_system_prompt()
 
 _LANG_CODE_MAP = {
     "mal": "Malayalam",
@@ -184,9 +191,11 @@ def parse_ai_analysis_json(raw_content: str) -> Optional[Dict[str, Any]]:
         data.get("filename_languages") or data.get("language")
     )
     original_lang = _clean_str_or_list(data.get("original_language"))
+    formatted_name = str(data.get("formatted_name") or "").strip() or None
 
     return {
         "title": title,
+        "formatted_name": formatted_name,
         "is_series": is_series,
         "season": season,
         "episode": episode,
@@ -566,6 +575,7 @@ def _local_fallback_parse(
         return None
     return {
         "title": cleaned,
+        "formatted_name": None,
         "is_series": is_series,
         "season": season,
         "episode": episode,
@@ -597,9 +607,9 @@ async def auto_clean_filename_with_ai(
     if existing_title and existing_title.strip() and existing_title.strip() != raw:
         user_prompt += f"\nExisting title in editor: {existing_title.strip()}"
 
-    sys_prompt = _ANALYZE_SYSTEM_PROMPT
-    if prompt_preset and prompt_preset.strip() and prompt_preset.strip() != DEFAULT_PROMPT_PRESET:
-        sys_prompt += f" User formatting preference: {prompt_preset.strip()}"
+    active_prompt = (prompt_preset or "").strip()
+    has_custom_prompt = bool(active_prompt and active_prompt != DEFAULT_PROMPT_PRESET)
+    sys_prompt = build_analyze_system_prompt(active_prompt)
 
     timeout = aiohttp.ClientTimeout(total=25)
     async with aiohttp.ClientSession(timeout=timeout) as session:
@@ -701,14 +711,18 @@ async def auto_clean_filename_with_ai(
                 )
             language = original_language
 
-        formatted_name = build_standard_file_name(
-            base_title=base_title,
-            year=year,
-            language=language,
-            quality=quality,
-            season=season,
-            episode=episode,
-        )
+        ai_formatted_name = str(parsed.get("formatted_name") or "").strip()
+        if has_custom_prompt and ai_formatted_name:
+            formatted_name = ai_formatted_name
+        else:
+            formatted_name = build_standard_file_name(
+                base_title=base_title,
+                year=year,
+                language=language,
+                quality=quality,
+                season=season,
+                episode=episode,
+            )
 
         out: Dict[str, Any] = {
             "title": formatted_name,
