@@ -121,6 +121,7 @@ class Database:
                 {"file_name": pattern},
                 {"stream_code": pattern},
                 {"tmdb_title": pattern},
+                {"alt_title": pattern},
                 {"language": pattern},
                 {"quality": pattern},
             ]
@@ -209,7 +210,7 @@ class Database:
                 set_fields["title"] = val
                 set_fields["metadata_edited"] = True
 
-        for str_key in ("quality", "language", "overview"):
+        for str_key in ("quality", "language", "overview", "alt_title"):
             if str_key in updates:
                 val = str(updates[str_key] or "").strip()
                 if val:

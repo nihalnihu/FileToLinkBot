@@ -20,10 +20,15 @@ def build_analyze_system_prompt(prompt_preset: Optional[str] = None) -> str:
     return (
         "You clean messy Telegram movie or TV series release filenames into proper metadata. "
         f"Follow this formatting instruction from the user for formatted_name: {active_preset} "
+        "If the filename uses a regional dubbed title (for example, Telugu movie \"Jai Lava Kusa\" dubbed in Malayalam as \"Ravanasuran\"), "
+        "set title to the official original movie/series title (\"Jai Lava Kusa\") for accurate TMDB lookup, "
+        "set dubbed_title to the regional dubbed name (\"Ravanasuran\") or null if not dubbed, "
+        "keep language as the dubbed/audio language from the filename, and set original_language to the movie's true original language (e.g. \"Telugu\"). "
         'If it is a TV series/episode (e.g. S01E02, Season 2 Episode 5), set media_type to "tv" and extract integer season and episode. '
         'Otherwise set media_type to "movie" and season/episode to null. '
         "Respond ONLY with a single valid JSON object containing keys: "
-        "title (string: clean movie or series name ONLY, without season/episode, channel handles, URLs, codecs, file sizes, languages, or year), "
+        "title (string: official clean original movie or series name ONLY, without season/episode, channel handles, URLs, codecs, file sizes, languages, or year), "
+        "dubbed_title (string: regional dubbed title if different from official original title, otherwise null), "
         "formatted_name (string: full corrected file name following the user formatting instruction), "
         'media_type ("movie" or "tv"), '
         "season (integer or null), "
@@ -192,10 +197,12 @@ def parse_ai_analysis_json(raw_content: str) -> Optional[Dict[str, Any]]:
         data.get("filename_languages") or data.get("language")
     )
     original_lang = _clean_str_or_list(data.get("original_language"))
+    dubbed_title = _clean_str_or_list(data.get("dubbed_title"))
     formatted_name = str(data.get("formatted_name") or "").strip() or None
 
     return {
         "title": title,
+        "dubbed_title": dubbed_title,
         "formatted_name": formatted_name,
         "is_series": is_series,
         "season": season,
@@ -404,12 +411,18 @@ def _select_best_tmdb_result(
         if year is not None:
             if cand_year is None:
                 year_score = 1.0
-            elif cand_year == year:
-                year_score = 10.0
-            elif abs(cand_year - year) == 1:
-                year_score = 4.0
             else:
-                year_score = -4.0
+                diff = abs(cand_year - year)
+                if diff >= 3:
+                    # Reject far-off release years to avoid homonym/dubbed title collisions
+                    # (e.g. Ravanasuran 2017 vs Ravanasura 2023).
+                    continue
+                if diff == 0:
+                    year_score = 12.0
+                elif diff == 1:
+                    year_score = 5.0
+                else:
+                    year_score = -6.0
 
         lang_score = 0.0
         if expected_langs:
@@ -638,6 +651,7 @@ async def auto_clean_filename_with_ai(
             return None
 
         base_title = parsed["title"]
+        dubbed_title = parsed.get("dubbed_title")
         year = parsed["year"]
         quality = parsed["quality"]
         is_series = parsed["is_series"]
@@ -647,14 +661,25 @@ async def auto_clean_filename_with_ai(
         original_language = parsed["original_language"]
 
         # 2. Verify/correct movie or series name, year, and original language via TMDB / IMDb
+        # Prefer original_language for TMDB original_language matching so dubbed audio
+        # releases (e.g. Malayalam-dubbed Telugu movie) match the true original film.
         tmdb_info = await _lookup_tmdb_info(
             session,
             base_title,
             year,
             is_series,
             tmdb_api_key=tmdb_api_key,
-            expected_language=language or original_language,
+            expected_language=original_language or language,
         )
+        if not tmdb_info and dubbed_title and dubbed_title.lower() != base_title.lower():
+            tmdb_info = await _lookup_tmdb_info(
+                session,
+                dubbed_title,
+                year,
+                is_series,
+                tmdb_api_key=tmdb_api_key,
+                expected_language=original_language or language,
+            )
         if tmdb_info:
             if tmdb_info.get("title"):
                 base_title = tmdb_info["title"]
@@ -750,6 +775,8 @@ async def auto_clean_filename_with_ai(
             "matched_tmdb": bool(tmdb_info and tmdb_info.get("tmdb_id")),
             "ai_provider": ai_provider,
         }
+        if dubbed_title and dubbed_title.lower() != base_title.lower():
+            out["alt_title"] = dubbed_title
         if season is not None:
             out["season"] = season
         if episode is not None:
