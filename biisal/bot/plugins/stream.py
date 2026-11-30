@@ -28,6 +28,7 @@ async def _auto_clean_video_metadata(
     file_name: str,
     file_hash: str,
     caption: Optional[str] = None,
+    has_explicit_tmdb: bool = False,
 ):
     if os.environ.get("AUTO_AI_RENAME", "true").strip().lower() in ("0", "false", "no"):
         return
@@ -37,11 +38,15 @@ async def _auto_clean_video_metadata(
             file_name,
             msg_id=msg_id,
             file_hash=file_hash,
-            caption=caption,
             gemini_api_key_override=ai_settings.get("gemini_api_key"),
             prompt_preset=ai_settings.get("prompt_preset"),
+            tmdb_api_key=Var.TMDB_API_KEY,
+            caption=caption,
         )
         if updates:
+            if has_explicit_tmdb:
+                for k in ("tmdb_id", "tmdb_title", "tmdb_poster", "tmdb_year"):
+                    updates.pop(k, None)
             await db.update_video_metadata(str(msg_id), updates)
     except Exception as exc:
         print(f"Background AI metadata clean failed for {msg_id}: {exc}")
@@ -107,7 +112,11 @@ async def _background_index_and_clean(
             }
         )
         await _auto_clean_video_metadata(
-            int(log_msg.id), file_name, file_hash, caption=clean_caption
+            int(log_msg.id),
+            file_name,
+            file_hash,
+            caption=clean_caption,
+            has_explicit_tmdb=tmdb_id is not None,
         )
         await _capture_and_store_thumbnail(int(log_msg.id), file_name, file_hash)
     except Exception as db_err:

@@ -18,19 +18,20 @@ DEFAULT_PROMPT_PRESET = (
 def build_analyze_system_prompt(prompt_preset: Optional[str] = None) -> str:
     active_preset = (prompt_preset or "").strip() or DEFAULT_PROMPT_PRESET
     return (
-        "You analyze messy Telegram movie or TV series release filenames and verify the real movie/series title and year. "
+        "You clean messy Telegram movie or TV series release filenames into proper metadata. "
         f"Follow this formatting instruction from the user for formatted_name: {active_preset} "
-        'If it is a TV series/episode (e.g. S01E02, Season 2 Episode 5), set media_type to "tv" '
-        'and extract integer season and episode. Otherwise set media_type to "movie" and season/episode to null. '
+        'If it is a TV series/episode (e.g. S01E02, Season 2 Episode 5), set media_type to "tv" and extract integer season and episode. '
+        'Otherwise set media_type to "movie" and season/episode to null. '
         "Respond ONLY with a single valid JSON object containing keys: "
-        "title (string: official clean movie or TV series name ONLY, correcting typos/abbreviations using your movie knowledge, WITHOUT season/episode, channel tags, URLs, codecs, file sizes, languages, or year), "
+        "title (string: clean movie or series name ONLY, without season/episode, channel handles, URLs, codecs, file sizes, languages, or year), "
         "formatted_name (string: full corrected file name following the user formatting instruction), "
         'media_type ("movie" or "tv"), '
-        "season (integer or null), episode (integer or null), "
-        "year (integer release year or null), "
-        'quality (string like "4K", "1080p", "720p", "480p", "HDRip" ONLY if present in filename, otherwise null), '
-        'filename_languages (string like "Malayalam" or "Tamil, Hindi" ONLY for languages explicitly mentioned in the filename, or null if none appear in the filename), '
-        'original_language (string: the exact primary original language of this movie or TV series, e.g. "Telugu", "Malayalam", "Tamil", "Hindi", "English", "Korean", "Japanese", or null).'
+        "season (integer or null), "
+        "episode (integer or null), "
+        "year (integer or null), "
+        'quality (string like "4K", "1080p", "720p", "480p", "HDRip", or null), '
+        'language (string like "Malayalam" or "Tamil, Hindi" if in filename, or null), '
+        'original_language (string: the exact primary original language of this movie/series from your movie knowledge, e.g. "Kannada", "Malayalam", "Tamil", "Hindi", "English").'
     )
 
 
@@ -483,12 +484,17 @@ async def _lookup_tmdb_info(
     tmdb_title = str(best.get("title") or best.get("name") or "").strip()
     rd = str(best.get("release_date") or best.get("first_air_date") or "").strip()
     tmdb_year = _parse_opt_int(rd[:4], 1900, 2100) if len(rd) >= 4 else None
+    tmdb_overview = str(best.get("overview") or "").strip()
+    tmdb_poster = str(best.get("poster_path") or "").strip()
     raw_lang = str(best.get("original_language") or "").strip().lower()
     tmdb_lang = _LANG_CODE_MAP.get(raw_lang) or (raw_lang.upper() if len(raw_lang) == 2 else None)
     return {
         "tmdb_id": best.get("id"),
         "title": tmdb_title or None,
         "year": tmdb_year,
+        "tmdb_year": rd[:4] if len(rd) >= 4 else None,
+        "overview": tmdb_overview or None,
+        "poster_path": tmdb_poster or None,
         "original_language": tmdb_lang,
     }
 
@@ -611,7 +617,7 @@ async def auto_clean_filename_with_ai(
     has_custom_prompt = bool(active_prompt and active_prompt != DEFAULT_PROMPT_PRESET)
     sys_prompt = build_analyze_system_prompt(active_prompt)
 
-    timeout = aiohttp.ClientTimeout(total=25)
+    timeout = aiohttp.ClientTimeout(total=45)
     async with aiohttp.ClientSession(timeout=timeout) as session:
         # 1. AI analyzes the raw filename + caption reference (falls back locally if AI quota/402 occurs)
         ai_res = await _call_ai_json(
@@ -621,6 +627,7 @@ async def auto_clean_filename_with_ai(
             gemini_api_key_override=gemini_api_key_override,
         )
         raw_ai, ai_provider = ai_res if ai_res else (None, "Bot Local")
+        used_ai = ai_res is not None
         parsed = (parse_ai_analysis_json(raw_ai) if raw_ai else None) or _local_fallback_parse(
             raw, caption=clean_caption
         )
@@ -714,6 +721,8 @@ async def auto_clean_filename_with_ai(
         ai_formatted_name = str(parsed.get("formatted_name") or "").strip()
         if has_custom_prompt and ai_formatted_name:
             formatted_name = ai_formatted_name
+        elif used_ai and ai_formatted_name and parsed.get("filename_languages") and not meta_language:
+            formatted_name = ai_formatted_name
         else:
             formatted_name = build_standard_file_name(
                 base_title=base_title,
@@ -728,6 +737,8 @@ async def auto_clean_filename_with_ai(
             "title": formatted_name,
             "clean_title": base_title,
             "is_series": is_series,
+            "used_ai": used_ai,
+            "matched_tmdb": bool(tmdb_info and tmdb_info.get("tmdb_id")),
             "ai_provider": ai_provider,
         }
         if season is not None:
@@ -740,6 +751,17 @@ async def auto_clean_filename_with_ai(
             out["quality"] = quality
         if language:
             out["language"] = language
+        if tmdb_info:
+            if tmdb_info.get("tmdb_id") is not None:
+                out["tmdb_id"] = tmdb_info["tmdb_id"]
+            if tmdb_info.get("title"):
+                out["tmdb_title"] = tmdb_info["title"]
+            if tmdb_info.get("poster_path"):
+                out["tmdb_poster"] = tmdb_info["poster_path"]
+            if tmdb_info.get("tmdb_year"):
+                out["tmdb_year"] = tmdb_info["tmdb_year"]
+            if tmdb_info.get("overview"):
+                out["overview"] = tmdb_info["overview"]
         if probed_tracks:
             out["audio_tracks"] = probed_tracks
         return out

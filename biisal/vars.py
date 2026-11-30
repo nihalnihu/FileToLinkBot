@@ -56,5 +56,5 @@ class Var(object):
     MRDB_APP_URL = str(getenv('MRDB_APP_URL', ''))
     OWNER_ADMIN_KEY = str(getenv('OWNER_ADMIN_KEY', 'mrdb-owner-admin'))
     GEMINI_API_KEY = str(getenv('GEMINI_API_KEY', ''))
-    TMDB_API_KEY = str(getenv('TMDB_API_KEY', ''))
+    TMDB_API_KEY = str(getenv('TMDB_API_KEY', '38ed19dab876e12b797aaa54db51b633'))
     AUTO_AI_RENAME = _parse_bool(getenv('AUTO_AI_RENAME'), True)
