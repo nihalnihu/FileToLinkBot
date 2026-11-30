@@ -500,7 +500,7 @@ async def yield_striped_file(
             secondary_init_tasks.append(t)
 
     def _current_prefetch_ahead() -> int:
-        return min(max(2, len(active_workers) * 2), 8)
+        return min(max(4, len(active_workers) * 2), 10)
 
     pending_tasks: Dict[int, Tuple[asyncio.Task, _StripedWorker]] = {}
     current_part = 1
@@ -517,8 +517,8 @@ async def yield_striped_file(
                     offset=part_offset,
                     limit=chunk_size,
                 ),
-                retries=1,
-                timeout=6.0,
+                retries=2,
+                timeout=10.0,
             )
         )
         task.add_done_callback(ByteStreamer._consume_task_exception)
@@ -541,7 +541,7 @@ async def yield_striped_file(
 
             task, worker = entry
             try:
-                r = await asyncio.wait_for(task, timeout=10.0)
+                r = await asyncio.wait_for(task, timeout=14.0)
                 recoveries = 0
             except Exception as err:
                 if not task.done():
