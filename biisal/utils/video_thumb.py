@@ -32,6 +32,10 @@ def build_local_stream_url(msg_id: int, file_name: str, file_hash: str) -> str:
 
 
 _DURATION_RE = re.compile(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)")
+_META_DURATION_RE = re.compile(
+    r"^\s*DURATION(?:-[a-zA-Z0-9_]+)?\s*:\s*(\d+):(\d+):(\d+(?:\.\d+)?)",
+    re.IGNORECASE,
+)
 _VIDEO_HEADER_RE = re.compile(
     r"^\s*Stream\s+#0:(\d+)(?:\([^)]+\))?:\s*Video:\s*([^,\s(]+)",
     re.IGNORECASE,
@@ -63,9 +67,9 @@ async def probe_media_summary(stream_url: str, timeout: float = 8.0) -> Dict:
         "-loglevel",
         "info",
         "-analyzeduration",
-        "700000",
+        "1500000",
         "-probesize",
-        "700000",
+        "2000000",
         "-i",
         stream_url,
         stdin=asyncio.subprocess.DEVNULL,
@@ -98,6 +102,15 @@ async def probe_media_summary(stream_url: str, timeout: float = 8.0) -> Dict:
                     summary["duration"] = max(
                         0, int(round(hrs * 3600 + mins * 60 + secs))
                     )
+                else:
+                    m_meta_dur = _META_DURATION_RE.match(line)
+                    if m_meta_dur:
+                        hrs = int(m_meta_dur.group(1))
+                        mins = int(m_meta_dur.group(2))
+                        secs = float(m_meta_dur.group(3))
+                        meta_sec = max(0, int(round(hrs * 3600 + mins * 60 + secs)))
+                        if meta_sec > 0:
+                            summary["duration"] = meta_sec
 
             if not summary["video_codec"]:
                 m_vid = _VIDEO_HEADER_RE.match(line)

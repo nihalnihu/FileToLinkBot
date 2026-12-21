@@ -1,6 +1,6 @@
 from biisal.vars import Var
 from biisal.bot import StreamBot
-from biisal.utils.database import Database
+from biisal.utils.database import DEFAULT_SOCIAL_LINKS, Database
 from biisal.utils.human_readable import humanbytes
 from biisal.utils.file_properties import get_file_ids
 from biisal.utils.video_thumb import build_local_stream_url, probe_media_summary
@@ -122,7 +122,7 @@ async def render_page(id, secure_hash, src=None):
                 duration_seconds = 0
         if duration_seconds <= 0 or not video_codec:
             local_url = build_local_stream_url(msg_key, raw_file_name, secure_hash)
-            summary = await probe_media_summary(local_url, timeout=4.0)
+            summary = await probe_media_summary(local_url, timeout=7.0)
             probed_dur = int(summary.get("duration") or 0)
             probed_vcodec = _infer_video_codec(
                 raw_file_name, str(summary.get("video_codec") or "")
@@ -168,6 +168,11 @@ async def render_page(id, secure_hash, src=None):
     prefer_transcode = _needs_browser_transcode(
         raw_file_name, file_data.mime_type, audio_tracks=audio_tracks
     )
+    try:
+        social_links = await _render_db.get_social_links()
+    except Exception:
+        social_links = dict(DEFAULT_SOCIAL_LINKS)
+    bot_username = (getattr(StreamBot, "username", None) or "FileToSpeedLink_Bot").lstrip("@")
 
     return template.render(
         msg_id=id,
@@ -187,4 +192,6 @@ async def render_page(id, secure_hash, src=None):
         duration_seconds=duration_seconds,
         file_size=file_size,
         file_unique_id=file_data.unique_id,
+        social_links=social_links,
+        bot_username=bot_username,
     )

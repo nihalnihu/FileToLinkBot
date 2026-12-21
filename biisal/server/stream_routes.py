@@ -185,6 +185,20 @@ async def get_thumbnail_handler(request: web.Request):
         return web.Response(status=500, text=str(e))
 
 
+_duration_inflight = {}
+
+
+async def _probe_and_cache_duration(msg_id: int, file_name: str, file_hash: str) -> int:
+    local_url = build_local_stream_url(
+        msg_id, file_name or f"video_{msg_id}.mkv", file_hash
+    )
+    dur = await probe_duration_seconds(local_url, timeout=20.0)
+    if dur > 0:
+        set_cached_duration(msg_id, dur)
+        await _video_db.save_video_duration(msg_id, dur)
+    return dur
+
+
 @routes.get(r"/api/duration/{id:\d+}", allow_head=True)
 async def get_duration_handler(request: web.Request):
     msg_id = int(request.match_info["id"])
@@ -209,18 +223,28 @@ async def get_duration_handler(request: web.Request):
             faster_client = multi_clients[index]
             message = await faster_client.get_messages(Var.BIN_CHANNEL, msg_id)
             if message and not message.empty:
+                media = getattr(message, "video", None) or getattr(message, "audio", None)
+                tg_dur = int(getattr(media, "duration", 0) or 0) if media else 0
+                if tg_dur > 0:
+                    set_cached_duration(msg_id, tg_dur)
+                    await _video_db.save_video_duration(msg_id, tg_dur)
+                    return web.json_response({"ok": True, "duration": tg_dur})
                 file_name = file_name or get_name(message) or f"video_{msg_id}.mkv"
                 file_hash = get_hash(message)
         if not file_hash:
             return web.json_response({"ok": False, "duration": 0})
 
-        local_url = build_local_stream_url(
-            msg_id, file_name or f"video_{msg_id}.mkv", file_hash
-        )
-        dur = await probe_duration_seconds(local_url, timeout=12.0)
-        if dur > 0:
-            set_cached_duration(msg_id, dur)
-            await _video_db.save_video_duration(msg_id, dur)
+        task = _duration_inflight.get(msg_id)
+        if task is None:
+            task = asyncio.create_task(
+                _probe_and_cache_duration(msg_id, file_name or f"video_{msg_id}.mkv", file_hash)
+            )
+            _duration_inflight[msg_id] = task
+        try:
+            dur = await task
+        finally:
+            if _duration_inflight.get(msg_id) is task:
+                _duration_inflight.pop(msg_id, None)
         return web.json_response({"ok": dur > 0, "duration": dur})
     except Exception as e:
         logging.debug(f"Duration API error for {msg_id}: {e}")

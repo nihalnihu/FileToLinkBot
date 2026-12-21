@@ -2,6 +2,7 @@
 #(c) @biisal
 import os
 import re
+import html
 import datetime
 import asyncio
 from asyncio import TimeoutError
@@ -18,7 +19,11 @@ from pyrogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
 
 from biisal.utils.file_properties import get_name, get_hash, get_media_file_size, get_media_from_message
 from biisal.utils.firebase_config import get_mrdb_download_url
-from biisal.utils.video_thumb import build_local_stream_url, extract_frame_10min
+from biisal.utils.video_thumb import (
+    build_local_stream_url,
+    extract_frame_10min,
+    probe_media_summary,
+)
 from biisal.utils.ai_cleaner import auto_clean_filename_with_ai
 db = Database(Var.DATABASE_URL, Var.name)
 
@@ -55,11 +60,22 @@ async def _auto_clean_video_metadata(
 async def _capture_and_store_thumbnail(msg_id: int, file_name: str, file_hash: str):
     try:
         local_url = build_local_stream_url(msg_id, file_name, file_hash)
+        # Probe duration/codec/audio right on upload so watch page knows total duration immediately.
+        summary = await probe_media_summary(local_url, timeout=15.0)
+        meta_updates = {}
+        if int(summary.get("duration") or 0) > 0:
+            meta_updates["duration"] = int(summary["duration"])
+        if summary.get("video_codec"):
+            meta_updates["video_codec"] = str(summary["video_codec"])
+        if summary.get("audio_tracks"):
+            meta_updates["audio_tracks"] = summary["audio_tracks"]
+        if meta_updates:
+            await db.videos.update_one({"msg_id": int(msg_id)}, {"$set": meta_updates})
         jpeg_bytes = await extract_frame_10min(local_url)
         if jpeg_bytes:
             await db.save_thumbnail(msg_id, jpeg_bytes)
     except Exception as exc:
-        print(f"Background thumbnail capture failed for {msg_id}: {exc}")
+        print(f"Background thumbnail/probe failed for {msg_id}: {exc}")
 
 
 async def _background_index_and_clean(
@@ -75,6 +91,7 @@ async def _background_index_and_clean(
     is_video: bool,
     mime_type: str,
     caption: Optional[str],
+    tg_duration: int = 0,
 ):
     try:
         await log_msg.reply_text(
@@ -107,6 +124,7 @@ async def _background_index_and_clean(
                 "title": title,
                 "caption": clean_caption,
                 "tmdb_id": tmdb_id,
+                "duration": max(0, int(tg_duration or 0)),
                 "uploaded_by_owner": is_owner,
                 "created_at": datetime.datetime.utcnow().isoformat() + "Z",
             }
@@ -168,10 +186,10 @@ File Name: <i>{}</i>
 File Size: {}
 
 🔑 MRDb Stream Code: <code>{}</code>
-<i>(Tap the code to copy)</i>
+<i>(Tap code to copy)</i>
 
-📱 Watch easily in the MRDb App:
-Open <b>MRDb</b> → <b>About</b> → <b>Stream</b>, paste this code, and tap <b>Play</b> for smooth HD streaming!
+📱 Watch in MRDb App:
+Open <b>MRDb</b> → <b>About</b> → <b>Stream</b>, paste the code, and tap <b>Play</b>.
 
 📥 Direct Download: {}
 ▶️ Watch Online: {}</b>"""
@@ -217,12 +235,13 @@ async def private_receive_handler(c: Client, m: Message):
             )
             return
         except Exception as e:
-            await m.reply_text(e)
+            links = await db.get_social_links()
+            support_url = links.get("support") or links.get("telegram") or "https://t.me/nihh_all"
             await c.send_message(
                 chat_id=m.chat.id,
-                text="**Sᴏᴍᴇᴛʜɪɴɢ ᴡᴇɴᴛ Wʀᴏɴɢ. Cᴏɴᴛᴀᴄᴛ** [Support](https://t.me/nihh_all)",
-                
-                disable_web_page_preview=True)
+                text=f"<b>Something went wrong checking channel membership.</b>\nContact: <a href='{support_url}'>Support</a>",
+                disable_web_page_preview=True,
+            )
             return
     ban_chk = await db.is_banned(int(m.from_user.id))
     if ban_chk == True:
@@ -238,26 +257,31 @@ async def private_receive_handler(c: Client, m: Message):
 
         is_owner = bool(m.from_user and (m.from_user.id in Var.OWNER_ID))
         is_video, mime_type = _is_video_media(m)
+        media_obj = get_media_from_message(m)
+        tg_duration = int(getattr(media_obj, "duration", 0) or 0) if media_obj else 0
 
         app_download_url = await get_mrdb_download_url()
         reply_buttons = [
             [
-                InlineKeyboardButton("🎭 ᴡᴀᴛᴄʜ", url=stream_link),
-                InlineKeyboardButton('📥 ᴅᴏᴡɴʟᴏᴀᴅ', url=online_link),
+                InlineKeyboardButton("🎬 Watch Online", url=stream_link),
+                InlineKeyboardButton("📥 Download", url=online_link),
             ],
         ]
         if app_download_url:
             reply_buttons.append(
                 [InlineKeyboardButton("📱 Download MRDb App", url=app_download_url)]
             )
-        reply_buttons.append(
-            [InlineKeyboardButton('☕ 𝖻𝗎𝗒 𝗆𝖾 𝖺 𝖼𝗈𝖿𝖿𝖾𝖾 ☕', url="https://www.buymeacoffee.com/nihaal")]
-        )
 
         # Send the download/stream reply immediately, then run DB indexing,
         # audio metadata probing, TMDB matching, and AI renaming in background.
         await m.reply_text(
-            text=msg_text.format(file_name, humanbytes(file_size), stream_code, online_link, stream_link),
+            text=msg_text.format(
+                html.escape(file_name),
+                humanbytes(file_size),
+                stream_code,
+                online_link,
+                stream_link,
+            ),
             quote=True,
             disable_web_page_preview=True,
             reply_markup=InlineKeyboardMarkup(reply_buttons)
@@ -276,12 +300,18 @@ async def private_receive_handler(c: Client, m: Message):
                 is_video=is_video,
                 mime_type=mime_type,
                 caption=m.caption,
+                tg_duration=tg_duration,
             )
         )
     except FloodWait as e:
-        print(f"Sleeping for {str(e.x)}s")
-        await asyncio.sleep(e.x)
-        await c.send_message(chat_id=Var.BIN_CHANNEL, text=f"Gᴏᴛ FʟᴏᴏᴅWᴀɪᴛ ᴏғ {str(e.x)}s from [{m.from_user.first_name}](tg://user?id={m.from_user.id})\n\n**𝚄𝚜𝚎𝚛 𝙸𝙳 :** `{str(m.from_user.id)}`", disable_web_page_preview=True)
+        wait_sec = int(getattr(e, "value", getattr(e, "x", 5)) or 5)
+        print(f"Sleeping for {wait_sec}s")
+        await asyncio.sleep(wait_sec)
+        await c.send_message(
+            chat_id=Var.BIN_CHANNEL,
+            text=f"Got FloodWait of {wait_sec}s from [{m.from_user.first_name}](tg://user?id={m.from_user.id})\n\n**User ID:** `{m.from_user.id}`",
+            disable_web_page_preview=True,
+        )
     except Exception as e:
         print(f"Error handling private upload: {e}")
         try:
@@ -314,22 +344,24 @@ async def channel_receive_handler(bot, broadcast):
         await bot.edit_message_reply_markup(
             chat_id=broadcast.chat.id,
             message_id=broadcast.id,
-            reply_markup=InlineKeyboardMarkup( [[
-                
-                InlineKeyboardButton("🎭 ᴡᴀᴛᴄʜ", url=stream_link),
-                InlineKeyboardButton('📥 ᴅᴏᴡɴʟᴏᴀᴅ', url=online_link)
-            ],[
-                InlineKeyboardButton('☕ 𝖻𝗎𝗒 𝗆𝖾 𝖺 𝖼𝗈𝖿𝖿𝖾𝖾 ☕', url="https://www.buymeacoffee.com/nihaal")
-       
-            ]]
-            )
-         )
+            reply_markup=InlineKeyboardMarkup(
+                [
+                    [
+                        InlineKeyboardButton("🎬 Watch Online", url=stream_link),
+                        InlineKeyboardButton("📥 Download", url=online_link),
+                    ]
+                ]
+            ),
+        )
     except FloodWait as w:
-        print(f"Sleeping for {str(w.x)}s")
-        await asyncio.sleep(w.x)
-        await bot.send_message(chat_id=Var.BIN_CHANNEL,
-                            text=f"GOT FLOODWAIT OF {str(w.x)}s FROM {broadcast.chat.title}\n\n**CHANNEL ID:** `{str(broadcast.chat.id)}`",
-                            disable_web_page_preview=True)
+        wait_sec = int(getattr(w, "value", getattr(w, "x", 5)) or 5)
+        print(f"Sleeping for {wait_sec}s")
+        await asyncio.sleep(wait_sec)
+        await bot.send_message(
+            chat_id=Var.BIN_CHANNEL,
+            text=f"Got FloodWait of {wait_sec}s from {broadcast.chat.title}\n\n**Channel ID:** `{broadcast.chat.id}`",
+            disable_web_page_preview=True,
+        )
     except Exception as e:
         await bot.send_message(chat_id=Var.BIN_CHANNEL, text=f"**#ERROR_TRACKEBACK:** `{e}`", disable_web_page_preview=True)
         print(f"Cᴀɴ'ᴛ Eᴅɪᴛ Bʀᴏᴀᴅᴄᴀsᴛ Mᴇssᴀɢᴇ!\nEʀʀᴏʀ:  **Give me edit permission in updates and bin Channel!{e}**")

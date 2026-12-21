@@ -2,60 +2,69 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MRDb • {{ file_name }}</title>
   <style>
     :root {
-      --bg: #05070e;
-      --card: rgba(16, 20, 31, 0.9);
-      --card-solid: #10141f;
-      --surface: #171d2e;
-      --surface-hover: #1e263c;
+      --bg: #070910;
+      --card: #10141f;
+      --surface: #171d2c;
+      --surface-hover: #1f273b;
       --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.14);
+      --border-strong: rgba(255, 255, 255, 0.16);
       --accent: #00e5a0;
       --cyan: #00b0ff;
       --gold: #f5c451;
       --violet: #7c5cff;
-      --text: #f5f7fa;
-      --muted: #939db2;
+      --text: #f3f6fb;
+      --muted: #909bb2;
+      --radius-lg: 18px;
+      --radius-md: 12px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html, body {
+      overflow-x: hidden;
+      width: 100%;
+    }
+
     body {
       background:
-        radial-gradient(circle at 15% 0%, rgba(124, 92, 255, 0.16), transparent 40%),
-        radial-gradient(circle at 88% 8%, rgba(0, 229, 160, 0.13), transparent 36%),
+        radial-gradient(circle at 12% 0%, rgba(124, 92, 255, 0.14), transparent 38%),
+        radial-gradient(circle at 88% 6%, rgba(0, 229, 160, 0.11), transparent 34%),
         var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       min-height: 100vh;
-      padding: 16px 14px 36px;
+      min-height: 100dvh;
+      padding: 20px 24px 44px;
       display: flex;
       justify-content: center;
+      -webkit-font-smoothing: antialiased;
     }
 
     .wrap {
       width: 100%;
-      max-width: 920px;
+      max-width: 960px;
       display: flex;
       flex-direction: column;
       gap: 14px;
+      min-width: 0;
     }
 
-    /* Glass Top Navbar */
+    /* Top Navbar */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      background: var(--card);
+      gap: 12px;
+      background: rgba(16, 20, 31, 0.88);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 10px 14px;
-      backdrop-filter: blur(14px);
+      border-radius: 16px;
+      padding: 9px 14px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
 
     .brand {
@@ -63,23 +72,23 @@
       align-items: center;
       gap: 10px;
       cursor: pointer;
+      user-select: none;
+      flex-shrink: 0;
     }
 
     .brand-mark {
       width: 34px;
       height: 34px;
-      border-radius: 11px;
+      border-radius: 10px;
       background: linear-gradient(135deg, var(--gold), var(--accent));
       color: #04140f;
       display: grid;
       place-items: center;
-      font-size: 15px;
-      font-weight: 900;
-      box-shadow: 0 6px 18px rgba(0, 229, 160, 0.24);
+      flex-shrink: 0;
     }
 
     .brand-title {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 900;
       letter-spacing: 0.2px;
       line-height: 1.1;
@@ -88,7 +97,7 @@
     .brand-title span { color: var(--accent); }
 
     .brand-sub {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--muted);
       font-weight: 500;
     }
@@ -96,11 +105,11 @@
     .nav-tabs {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      background: #0b0e17;
+      gap: 3px;
+      background: #090c14;
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 4px;
+      padding: 3px;
     }
 
     .nav-tab {
@@ -108,66 +117,55 @@
       color: var(--muted);
       border: none;
       border-radius: 999px;
-      padding: 7px 14px;
+      padding: 7px 15px;
       font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
-      transition: 0.18s ease;
+      transition: background 0.16s ease, color 0.16s ease;
+      white-space: nowrap;
     }
 
     .nav-tab:hover { color: var(--text); }
 
     .nav-tab.active {
-      background: rgba(0, 229, 160, 0.16);
-      color: var(--accent);
-      box-shadow: inset 0 0 0 1px rgba(0, 229, 160, 0.35);
-    }
-
-    .top-dl {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
       background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      text-decoration: none;
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 12.5px;
-      font-weight: 700;
-      transition: transform 0.15s ease, border-color 0.15s ease;
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(0, 229, 160, 0.28);
     }
 
-    .top-dl:hover {
-      border-color: rgba(0, 229, 160, 0.45);
-      transform: translateY(-1px);
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
     }
 
-    /* Tab Panes (keeps video alive across tab switches) */
-    .tab-pane { display: none; flex-direction: column; gap: 14px; animation: fadeIn 0.2s ease; }
     .tab-pane.active { display: flex; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
-    /* Player Theater Card */
+    /* Player Card */
     .player-card {
-      background: var(--card-solid);
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 22px;
+      border-radius: var(--radius-lg);
       overflow: hidden;
-      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
     }
 
     .video-box {
       position: relative;
-      background: #000;
-      aspect-ratio: 16 / 9;
       width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 70vh;
+      background: #000;
       overflow: hidden;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
-    .video-box:fullscreen {
+    .video-box:fullscreen,
+    .video-box:-webkit-full-screen {
+      max-height: none;
       aspect-ratio: auto;
       width: 100vw;
       height: 100vh;
@@ -194,28 +192,33 @@
 
     .center-play-btn {
       pointer-events: auto;
-      width: 58px;
-      height: 58px;
+      width: 62px;
+      height: 62px;
       border-radius: 50%;
-      border: 1.5px solid rgba(255, 255, 255, 0.24);
-      background: rgba(8, 11, 20, 0.68);
-      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: rgba(8, 11, 20, 0.72);
+      color: #fff;
       display: grid;
       place-items: center;
       cursor: pointer;
-      backdrop-filter: blur(10px);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
       transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, opacity 0.2s ease;
     }
 
     .center-play-btn:hover {
       transform: scale(1.06);
       border-color: var(--accent);
-      background: rgba(0, 229, 160, 0.18);
+      background: rgba(0, 229, 160, 0.2);
       color: var(--accent);
     }
 
-    .center-play-btn.hidden { opacity: 0; pointer-events: none; position: absolute; }
+    .center-play-btn.hidden {
+      opacity: 0;
+      pointer-events: none;
+      position: absolute;
+    }
 
     .svg-icon {
       display: block;
@@ -241,24 +244,24 @@
       display: none;
       flex-direction: column;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
     }
 
     .buffer-box.visible { display: flex; }
 
     .spinner {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       border: 3px solid rgba(255, 255, 255, 0.16);
       border-top-color: var(--accent);
-      animation: spin 0.8s linear infinite;
+      animation: spin 0.78s linear infinite;
     }
 
     @keyframes spin { to { transform: rotate(360deg); } }
 
     .buffer-label {
-      background: rgba(6, 8, 15, 0.82);
+      background: rgba(6, 8, 15, 0.84);
       border: 1px solid rgba(255, 255, 255, 0.12);
       color: var(--text);
       font-size: 11.5px;
@@ -272,33 +275,62 @@
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
-      background: rgba(6, 8, 15, 0.84);
-      border: 1px solid rgba(0, 229, 160, 0.45);
+      background: rgba(6, 8, 15, 0.86);
+      border: 1px solid rgba(0, 229, 160, 0.48);
       color: var(--accent);
       font-size: 13px;
       font-weight: 800;
-      padding: 8px 14px;
+      padding: 9px 15px;
       border-radius: 999px;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.18s ease;
+      transition: opacity 0.16s ease;
+      font-variant-numeric: tabular-nums;
+      z-index: 4;
     }
 
-    .skip-toast.left { left: 15%; }
-    .skip-toast.right { right: 15%; }
+    .skip-toast.left { left: 12%; }
+    .skip-toast.right { right: 12%; }
     .skip-toast.visible { opacity: 1; }
 
+    .action-toast {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      background: rgba(6, 8, 15, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 13px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      white-space: nowrap;
+      z-index: 5;
+      backdrop-filter: blur(6px);
+    }
+
+    .action-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Minimal Bottom HUD */
     .hud-bottom {
       position: absolute;
       left: 0;
       right: 0;
       bottom: 0;
-      padding: 30px 14px 10px;
-      background: linear-gradient(to top, rgba(5, 7, 14, 0.95), rgba(5, 7, 14, 0.58) 62%, transparent);
+      padding: 28px 14px 10px;
+      background: linear-gradient(to top, rgba(4, 6, 12, 0.94), rgba(4, 6, 12, 0.52) 60%, transparent);
       display: flex;
       flex-direction: column;
-      gap: 9px;
-      transition: opacity 0.22s ease;
+      gap: 8px;
+      transition: opacity 0.2s ease;
+      z-index: 3;
     }
 
     .hud-bottom.hidden {
@@ -310,12 +342,12 @@
       position: relative;
       display: flex;
       align-items: center;
-      padding: 4px 0;
+      padding: 6px 0;
     }
 
     .seek-tooltip {
       position: absolute;
-      bottom: 20px;
+      bottom: 24px;
       transform: translateX(-50%);
       background: #0c101b;
       border: 1px solid rgba(0, 229, 160, 0.45);
@@ -323,10 +355,10 @@
       font-size: 11px;
       font-weight: 800;
       padding: 3px 8px;
-      border-radius: 7px;
+      border-radius: 6px;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.12s ease;
+      transition: opacity 0.1s ease;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
@@ -339,25 +371,30 @@
       width: 100%;
       height: 5px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.24);
       outline: none;
       cursor: pointer;
+    }
+
+    .seek-range:disabled {
+      cursor: wait;
+      opacity: 0.65;
     }
 
     .seek-range::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 0 10px rgba(0, 229, 160, 0.8);
+      box-shadow: 0 0 8px rgba(0, 229, 160, 0.75);
       cursor: pointer;
     }
 
     .seek-range::-moz-range-thumb {
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
       border: none;
       border-radius: 50%;
       background: var(--accent);
@@ -375,26 +412,29 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      min-width: 0;
     }
 
     .hud-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.1);
       border: 1px solid rgba(255, 255, 255, 0.12);
       color: #fff;
-      border-radius: 9px;
-      min-width: 30px;
-      height: 28px;
-      padding: 0 8px;
+      border-radius: 8px;
+      min-width: 34px;
+      height: 32px;
+      padding: 0 9px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       line-height: 1;
+      transition: background 0.14s ease;
+      flex-shrink: 0;
     }
 
-    .hud-btn:hover { background: rgba(255, 255, 255, 0.2); }
+    .hud-btn:hover { background: rgba(255, 255, 255, 0.22); }
 
     .time-label {
       font-size: 12px;
@@ -402,251 +442,25 @@
       color: var(--text);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
-      margin-left: 2px;
+      margin-left: 4px;
     }
 
-    .time-label span { color: var(--muted); font-weight: 600; }
-
-    .controls-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding: 11px 15px;
-      background: rgba(12, 16, 25, 0.94);
-      border-top: 1px solid var(--border);
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--muted);
+    .time-label span {
+      color: rgba(243, 246, 251, 0.62);
       font-weight: 600;
     }
 
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 8px var(--accent);
-      flex-shrink: 0;
-    }
-
-    .dot.warn {
-      background: var(--gold);
-      box-shadow: 0 0 8px var(--gold);
-    }
-
-    .quality-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .q-btn {
-      background: var(--surface);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px 11px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.15s ease;
-    }
-
-    .q-btn:hover { color: var(--text); }
-
-    .q-btn.active {
-      background: rgba(0, 229, 160, 0.16);
-      border-color: rgba(0, 229, 160, 0.5);
-      color: var(--accent);
-    }
-
-    /* Highlighted Play in MRDb Card */
-    .mrdb-hero {
-      border-radius: 20px;
-      padding: 16px 18px;
-      background: linear-gradient(135deg, rgba(0, 229, 160, 0.16), rgba(0, 176, 255, 0.10));
-      border: 1.5px solid rgba(0, 229, 160, 0.48);
-      box-shadow: 0 12px 32px rgba(0, 229, 160, 0.12);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .mrdb-hero-info {
-      display: flex;
-      align-items: center;
-      gap: 13px;
-      flex: 1 1 240px;
-    }
-
-    .mrdb-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, var(--accent), var(--cyan));
-      color: #04140f;
-      display: grid;
-      place-items: center;
-      font-size: 20px;
-      font-weight: 900;
-      flex-shrink: 0;
-    }
-
-    .mrdb-hero-title {
-      font-size: 15.5px;
-      font-weight: 800;
-      color: #fff;
-      margin-bottom: 3px;
-    }
-
-    .mrdb-hero-desc {
-      font-size: 12px;
-      color: rgba(245, 247, 250, 0.8);
-      line-height: 1.35;
-    }
-
-    .mrdb-cta {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      background: linear-gradient(135deg, var(--accent), #10f0b0);
-      color: #04140f;
-      border: none;
-      border-radius: 14px;
-      padding: 12px 20px;
-      font-size: 13.5px;
-      font-weight: 900;
-      cursor: pointer;
-      text-decoration: none;
-      box-shadow: 0 8px 22px rgba(0, 229, 160, 0.32);
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-      flex-shrink: 0;
-    }
-
-    .mrdb-cta:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 10px 26px rgba(0, 229, 160, 0.42);
-    }
-
-    /* Info & Shared Cards */
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      backdrop-filter: blur(10px);
-    }
-
-    .file-row {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .file-title {
-      font-size: 14.5px;
-      font-weight: 700;
-      line-height: 1.4;
-      word-break: break-word;
-      flex: 1 1 220px;
-    }
-
-    .badge-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .pill-badge {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 999px;
-      padding: 5px 11px;
-      font-size: 11.5px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    .pill-badge.accent {
-      color: var(--accent);
-      background: rgba(0, 229, 160, 0.12);
-      border-color: rgba(0, 229, 160, 0.3);
-    }
-
-    .action-toast {
-      position: absolute;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-6px);
-      background: rgba(6, 8, 15, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 6px 14px;
-      border-radius: 999px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.18s ease, transform 0.18s ease;
-      z-index: 6;
-      backdrop-filter: blur(8px);
-      white-space: nowrap;
-    }
-
-    .action-toast.visible {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    .lock-pill {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      z-index: 7;
-      display: none;
-      align-items: center;
-      gap: 6px;
-      background: rgba(6, 8, 15, 0.86);
-      border: 1px solid rgba(0, 229, 160, 0.45);
-      color: var(--accent);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 7px 13px;
-      border-radius: 999px;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-    }
-
-    .lock-pill.visible { display: inline-flex; }
-
+    /* Resume Bar */
     .resume-bar {
       display: none;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 14px;
+      padding: 9px 14px;
       background: rgba(0, 229, 160, 0.08);
-      border-top: 1px solid rgba(0, 229, 160, 0.2);
+      border-top: 1px solid rgba(0, 229, 160, 0.18);
       font-size: 12.5px;
-      flex-wrap: wrap;
+      color: var(--text);
     }
 
     .resume-bar.visible { display: flex; }
@@ -654,7 +468,8 @@
     .resume-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .resume-btn {
@@ -673,138 +488,276 @@
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 5px 10px;
-      font-size: 11.5px;
-      font-weight: 600;
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
       cursor: pointer;
+      line-height: 1;
     }
 
-    .code-bar {
+    /* Compact Bar Below Video */
+    .controls-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #0c1019;
+      border-top: 1px solid var(--border);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .dot.warn {
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+    }
+
+    .quality-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .quality-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .quality-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2300e5a0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center;
+      color: var(--accent);
+      border: 1px solid rgba(0, 229, 160, 0.35);
+      border-radius: 10px;
+      padding: 6px 28px 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .quality-select:focus {
+      border-color: var(--accent);
+    }
+
+    .quality-select option {
+      background: #10141f;
+      color: var(--text);
+    }
+
+    /* Info & Action Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .file-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+    }
+
+    .file-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.4;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      flex: 1 1 240px;
+      min-width: 0;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .pill-badge {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-badge.accent {
+      color: var(--accent);
+      background: rgba(0, 229, 160, 0.12);
+      border-color: rgba(0, 229, 160, 0.28);
+    }
+
+    .primary-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-primary, .btn-accent {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.14s ease, background 0.14s ease;
+    }
+
+    .btn-accent {
+      background: linear-gradient(135deg, var(--accent), #10f0b0);
+      color: #04140f;
+      border: none;
+      box-shadow: 0 6px 20px rgba(0, 229, 160, 0.24);
+    }
+
+    .btn-primary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-accent:hover, .btn-primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+    }
+
+    .meta-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
     }
 
-    .code-info {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .code-value {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: var(--accent);
-      font-weight: 700;
-      font-size: 12.5px;
-      background: rgba(0, 229, 160, 0.1);
-      padding: 3px 8px;
-      border-radius: 8px;
-    }
-
-    .code-btns {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .mini-btn {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px 11px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.15s ease;
-    }
-
-    .mini-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .actions {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 8px;
-    }
-
-    .btn {
+    .code-chip {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
       gap: 7px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      font-size: 12.5px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed rgba(0, 229, 160, 0.35);
+      color: var(--accent);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
       font-weight: 700;
-      text-decoration: none;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
       cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+      transition: background 0.14s ease;
     }
 
-    .btn:hover {
-      background: var(--surface-hover);
+    .code-chip:hover {
+      background: rgba(0, 229, 160, 0.1);
+    }
+
+    .code-chip span.hint {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .ext-players {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .chip-btn:hover {
+      color: var(--text);
       border-color: var(--border-strong);
-      transform: translateY(-1px);
+      background: var(--surface-hover);
     }
 
-    /* About & Developer Page Styles */
+    /* About & Developer Pages */
     .section-heading {
       display: flex;
       align-items: center;
       gap: 9px;
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 800;
     }
 
     .section-bar {
       width: 4px;
-      height: 17px;
+      height: 16px;
       border-radius: 99px;
       background: linear-gradient(180deg, var(--accent), var(--cyan));
     }
 
     .feature-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
     }
 
     .feature-item {
-      background: #0c101a;
+      background: #0b0f18;
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 14px;
       padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 6px;
-    }
-
-    .feature-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: rgba(0, 229, 160, 0.13);
-      border: 1px solid rgba(0, 229, 160, 0.28);
-      color: var(--accent);
-      display: grid;
-      place-items: center;
-      font-size: 16px;
-      margin-bottom: 2px;
     }
 
     .feature-title { font-size: 13.5px; font-weight: 800; }
@@ -813,54 +766,118 @@
     .dev-profile {
       display: flex;
       align-items: center;
-      gap: 15px;
+      gap: 14px;
       flex-wrap: wrap;
     }
 
     .dev-avatar {
-      width: 64px;
-      height: 64px;
-      border-radius: 20px;
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
       background: linear-gradient(135deg, var(--violet), var(--accent));
       color: #05080f;
       display: grid;
       place-items: center;
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 900;
-      box-shadow: 0 10px 26px rgba(124, 92, 255, 0.25);
       flex-shrink: 0;
     }
 
-    .dev-name { font-size: 20px; font-weight: 900; margin-bottom: 3px; }
-    .dev-role { font-size: 12.5px; color: var(--accent); font-weight: 700; margin-bottom: 5px; }
+    .dev-name { font-size: 19px; font-weight: 900; margin-bottom: 2px; }
+    .dev-role { font-size: 12.5px; color: var(--accent); font-weight: 700; margin-bottom: 4px; }
     .dev-bio { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
 
     .stack-pills {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
+      gap: 6px;
     }
 
     .contact-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 9px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .link-btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
     }
 
     .footer-note {
       text-align: center;
       color: var(--muted);
       font-size: 11.5px;
-      padding-top: 4px;
+      padding-top: 2px;
     }
 
-    @media (max-width: 600px) {
-      .topbar { justify-content: space-between; }
-      .nav-tabs { order: 3; width: 100%; justify-content: space-between; }
-      .nav-tab { flex: 1; text-align: center; padding: 7px 8px; }
-      .mrdb-cta { width: 100%; }
-      .hud-btn { padding: 5px 7px; font-size: 11px; }
-      .time-label { font-size: 11px; }
+    /* Tablet (640px - 1024px) */
+    @media (max-width: 1024px) {
+      body { padding: 16px 18px 36px; }
+      .wrap { max-width: 780px; }
+      .video-box { max-height: 62vh; }
+      .contact-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    /* Phone (< 640px) */
+    @media (max-width: 639px) {
+      body { padding: 10px 10px 28px; }
+      .wrap { gap: 11px; }
+      .topbar {
+        flex-wrap: wrap;
+        padding: 9px 10px;
+        gap: 9px;
+      }
+      .nav-tabs {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .nav-tab {
+        flex: 1;
+        text-align: center;
+        padding: 7px 6px;
+        font-size: 12px;
+      }
+      .video-box { max-height: none; }
+      .center-play-btn { width: 52px; height: 52px; }
+      .hud-bottom { padding: 22px 10px 8px; gap: 6px; }
+      .hud-btn { min-width: 32px; height: 30px; padding: 0 7px; font-size: 11.5px; }
+      .time-label { font-size: 11px; margin-left: 2px; }
+      .controls-strip { padding: 9px 12px; }
+      .quality-label { display: none; }
+      .card { padding: 14px; gap: 12px; }
+      .file-title { font-size: 14px; flex-basis: 100%; }
+      .meta-bar { flex-direction: column; align-items: stretch; }
+      .code-chip { justify-content: center; }
+      .ext-players {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+      }
+      .chip-btn { text-align: center; padding: 8px 6px; }
+      .feature-grid { grid-template-columns: 1fr; }
+      .contact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* Ultra-small Phone (< 380px) */
+    @media (max-width: 379px) {
+      .primary-actions { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -869,7 +886,7 @@
     <header class="topbar">
       <div class="brand" onclick="switchTab('stream')">
         <div class="brand-mark">
-          <svg class="svg-icon" viewBox="0 0 24 24" style="font-size:17px;margin-left:1px;"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>
+          <svg class="svg-icon" viewBox="0 0 24 24" style="font-size:16px;margin-left:1px;"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>
         </div>
         <div>
           <div class="brand-title">MR<span>Db</span></div>
@@ -882,28 +899,22 @@
         <button class="nav-tab" data-tab="about" onclick="switchTab('about')">About</button>
         <button class="nav-tab" data-tab="developer" onclick="switchTab('developer')">Developer</button>
       </nav>
-
-      <a class="top-dl" href="{{ download_url }}">
-        <svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:14px;"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
-        <span>Download</span>
-      </a>
     </header>
 
-    <!-- TAB 1: STREAM PLAYER -->
+    <!-- TAB 1: STREAM -->
     <section class="tab-pane active" id="pane-stream">
       <div class="player-card">
         <div class="video-box" id="videoBox">
-          <video id="player" playsinline preload="auto" poster="{{ thumb_url }}"></video>
+          <video id="player" playsinline preload="metadata" poster="{{ thumb_url }}"></video>
 
           <div class="skip-toast left" id="skipLeftToast">-10s</div>
           <div class="skip-toast right" id="skipRightToast">+10s</div>
           <div class="action-toast" id="actionToast"></div>
-          <button class="lock-pill" id="lockPill" onclick="toggleLock(event)">🔓 Unlock</button>
 
           <div class="center-overlay">
             <div class="buffer-box" id="bufferBox">
               <div class="spinner"></div>
-              <div class="buffer-label" id="bufferLabel">Preparing stream...</div>
+              <div class="buffer-label" id="bufferLabel">Loading stream...</div>
             </div>
             <button class="center-play-btn" id="centerPlayBtn" aria-label="Play or pause" onclick="togglePlay(event)">
               <svg class="svg-icon" viewBox="0 0 24 24" style="font-size:26px;margin-left:2px;"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>
@@ -918,9 +929,10 @@
                 class="seek-range"
                 type="range"
                 min="0"
-                max="{{ duration_seconds or 100 }}"
+                max="{{ duration_seconds or 1 }}"
                 value="0"
                 step="1"
+                {% if not duration_seconds %}disabled{% endif %}
               />
             </div>
             <div class="hud-row">
@@ -928,18 +940,13 @@
                 <button class="hud-btn" id="playPauseBtn" aria-label="Play or pause" onclick="togglePlay(event)">
                   <svg class="svg-icon" viewBox="0 0 24 24" style="font-size:15px;"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>
                 </button>
-                <button class="hud-btn" onclick="skipBy(-10, event)">-10s</button>
-                <button class="hud-btn" onclick="skipBy(10, event)">+10s</button>
                 <div class="time-label" id="timeLabel">00:00 <span>/ --:--</span></div>
               </div>
               <div class="hud-right">
                 <button class="hud-btn" id="speedBtn" onclick="cycleSpeed(event)" title="Playback speed">1x</button>
-                <button class="hud-btn" id="fitBtn" onclick="cycleFit(event)" title="Video aspect ratio">Fit</button>
-                <button class="hud-btn" id="pipBtn" onclick="togglePip(event)" style="display:none;" title="Picture in Picture">PiP</button>
-                <button class="hud-btn" id="muteBtn" aria-label="Mute or unmute" onclick="toggleMute(event)" title="Mute / Unmute">
+                <button class="hud-btn" id="muteBtn" aria-label="Mute or unmute" onclick="toggleMute(event)" title="Mute">
                   <svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:15px;"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 5.5a9 9 0 010 13"/></svg>
                 </button>
-                <button class="hud-btn" id="lockBtn" aria-label="Lock controls" onclick="toggleLock(event)" title="Lock controls">🔒</button>
                 <button class="hud-btn" id="fsBtn" aria-label="Fullscreen" onclick="toggleFullscreen(event)" title="Fullscreen">
                   <svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:14px;"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
                 </button>
@@ -949,43 +956,29 @@
         </div>
 
         <div class="resume-bar" id="resumeBar">
-          <span id="resumeText">Resume where you left off?</span>
+          <span id="resumeText">Resume playback?</span>
           <div class="resume-actions">
-            <button class="resume-btn" id="resumeGoBtn" onclick="resumeSavedPosition()">Resume</button>
-            <button class="resume-dismiss" onclick="dismissResume()">Dismiss</button>
+            <button class="resume-btn" onclick="resumeSavedPosition()">Resume</button>
+            <button class="resume-dismiss" aria-label="Dismiss" onclick="dismissResume()">×</button>
           </div>
         </div>
 
         <div class="controls-strip">
           <div class="status-pill">
             <span class="dot" id="statusDot"></span>
-            <span id="statusMsg">Loading stream...</span>
+            <span id="statusMsg">Ready</span>
           </div>
-          <div class="quality-row">
-            <button class="q-btn" data-mode="remux" onclick="selectMode('remux')">Fast HD</button>
-            <button class="q-btn" data-mode="720" onclick="selectMode('720')">720p</button>
-            <button class="q-btn" data-mode="480" onclick="selectMode('480')">480p</button>
-            <button class="q-btn" data-mode="360" onclick="selectMode('360')">360p</button>
-            <button class="q-btn" data-mode="orig" onclick="selectMode('orig')">Original</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Highlighted Play in MRDb Card -->
-      <div class="mrdb-hero">
-        <div class="mrdb-hero-info">
-          <div class="mrdb-icon">
-            <svg class="svg-icon" viewBox="0 0 24 24" style="font-size:21px;margin-left:2px;"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>
-          </div>
-          <div>
-            <div class="mrdb-hero-title">Play in MRDb</div>
-            <div class="mrdb-hero-desc">Smoother HD playback, audio &amp; subtitle tracks, gestures, and auto-resume.</div>
+          <div class="quality-wrap">
+            <span class="quality-label">Quality</span>
+            <select class="quality-select" id="qualitySelect" aria-label="Video quality" onchange="selectMode(this.value)">
+              <option value="remux">Fast HD</option>
+              <option value="720">720p</option>
+              <option value="480">480p</option>
+              <option value="360">360p</option>
+              <option value="orig">Original</option>
+            </select>
           </div>
         </div>
-        <button class="mrdb-cta" id="playInMrdbBtn" onclick="openInMrdb()">
-          <svg class="svg-icon" viewBox="0 0 24 24" style="font-size:16px;"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>
-          <span>Play in MRDb</span>
-        </button>
       </div>
 
       <div class="card">
@@ -996,33 +989,28 @@
             <span class="pill-badge">{{ file_size }}</span>
           </div>
         </div>
-        <div class="code-bar">
-          <div class="code-info">
-            <span>Stream Code:</span>
-            <span class="code-value" id="streamCodeText">{{ stream_code }}</span>
-          </div>
-          <div class="code-btns">
-            <button class="mini-btn" onclick="copyText('{{ stream_code }}', 'Stream code copied!')">Copy Code</button>
-            <button class="mini-btn" onclick="copyText(window.location.href, 'Stream link copied!')">Copy Link</button>
-          </div>
-        </div>
-        <div class="actions">
-          <a class="btn" href="{{ download_url }}">
-            <svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:14px;"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
+
+        <div class="primary-actions">
+          <a class="btn-accent" href="{{ download_url }}">
+            <svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:16px;"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
             <span>Download</span>
           </a>
-          <button class="btn" onclick="openVlc()">
-            <svg class="svg-icon" viewBox="0 0 24 24" style="font-size:14px;color:var(--accent);"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>
-            <span>VLC</span>
+          <button class="btn-primary" onclick="openInMrdb()">
+            <svg class="svg-icon" viewBox="0 0 24 24" style="font-size:15px;color:var(--accent);"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>
+            <span>Play in MRDb</span>
           </button>
-          <button class="btn" onclick="openMx()">
-            <svg class="svg-icon" viewBox="0 0 24 24" style="font-size:14px;color:var(--accent);"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>
-            <span>MX Player</span>
+        </div>
+
+        <div class="meta-bar">
+          <button class="code-chip" onclick="copyText('{{ stream_code }}', 'Stream code copied!')" title="Tap to copy stream code">
+            <span>{{ stream_code }}</span>
+            <span class="hint">• Copy</span>
           </button>
-          <button class="btn" onclick="openPlayit()">
-            <svg class="svg-icon" viewBox="0 0 24 24" style="font-size:14px;color:var(--accent);"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>
-            <span>PlayIt</span>
-          </button>
+          <div class="ext-players">
+            <button class="chip-btn" onclick="openVlc()">VLC</button>
+            <button class="chip-btn" onclick="openMx()">MX Player</button>
+            <button class="chip-btn" onclick="openPlayit()">PlayIt</button>
+          </div>
         </div>
       </div>
     </section>
@@ -1035,54 +1023,26 @@
           <span>About MRDb Cinema Stream</span>
         </div>
         <p class="dev-bio">
-          <strong>MRDb (Movie Research Database)</strong> brings movie discovery, trailers, verified soundtracks, and fast Telegram-powered HD video streaming together in one clean experience.
+          <strong>MRDb (Movie Research Database)</strong> brings movie discovery, trailers, soundtracks, and smooth Telegram-powered HD video streaming together in one clean experience.
         </p>
         <div class="feature-grid">
           <div class="feature-item">
-            <div class="feature-icon">⚡</div>
             <div class="feature-title">Adaptive Web Streaming</div>
-            <div class="feature-desc">Automatically converts MKV / HEVC / surround files to browser-ready H.264 MP4 with 720p, 480p, 360p, and Original playback.</div>
+            <div class="feature-desc">Automatically converts MKV / HEVC / surround files to browser-ready H.264 MP4 with 720p, 480p, 360p, and Original options.</div>
           </div>
           <div class="feature-item">
-            <div class="feature-icon">⏱</div>
-            <div class="feature-title">Instant Full-Timeline Seek</div>
-            <div class="feature-desc">Displays total movie duration upfront, supports timeline scrubbing, double-tap ±10s skip, playback speed, and Picture-in-Picture.</div>
+            <div class="feature-title">Simple Gesture Player</div>
+            <div class="feature-desc">Double-tap left or right to skip ±10s, scrub the full timeline, change playback speed, and resume right where you left off.</div>
           </div>
           <div class="feature-item">
-            <div class="feature-icon">📱</div>
             <div class="feature-title">Native MRDb App Player</div>
-            <div class="feature-desc">Switch to MRDb on Android for hardware-accelerated MKV playback, multi-audio tracks, embedded subtitles, and watch-progress sync.</div>
+            <div class="feature-desc">Open in MRDb on Android for hardware-accelerated MKV playback, multi-audio tracks, subtitles, and offline downloads.</div>
           </div>
           <div class="feature-item">
-            <div class="feature-icon">🤖</div>
             <div class="feature-title">Telegram Bot Companion</div>
-            <div class="feature-desc">Forward or upload any video file to @FileToSpeedLink_Bot to generate direct stream links and instant web theater pages.</div>
+            <div class="feature-desc">Upload any video to @FileToSpeedLink_Bot to get an instant direct download link and clean theater stream page.</div>
           </div>
         </div>
-      </div>
-
-      <div class="mrdb-hero">
-        <div class="mrdb-hero-info">
-          <div class="mrdb-icon">📲</div>
-          <div>
-            <div class="mrdb-hero-title">Get MRDb for Android</div>
-            <div class="mrdb-hero-desc">Open directly if installed or grab the latest APK release from GitHub.</div>
-          </div>
-        </div>
-        <button class="mrdb-cta" onclick="openInMrdb()">
-          <svg class="svg-icon" viewBox="0 0 24 24" style="font-size:16px;"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>
-          <span>Open / Download MRDb</span>
-        </button>
-      </div>
-
-      <div class="card">
-        <div class="section-heading">
-          <span class="section-bar"></span>
-          <span>Notice</span>
-        </div>
-        <p class="dev-bio">
-          This service generates temporary stream endpoints from files shared through Telegram bots. Please respect content copyrights and local guidelines while streaming.
-        </p>
       </div>
     </section>
 
@@ -1091,43 +1051,36 @@
       <div class="card">
         <div class="dev-profile">
           <div class="dev-avatar">NM</div>
-          <div style="flex:1 1 220px;">
+          <div style="flex:1 1 200px;min-width:0;">
             <div class="dev-name">Nihal M</div>
             <div class="dev-role">Creator of MRDb &amp; Stream Companion</div>
-            <p class="dev-bio">
-              Building fast, clean mobile and streaming experiences with Flutter, Python, and modern media pipelines.
-            </p>
+            <p class="dev-bio">Building fast, clean mobile and streaming experiences with Flutter, Python, and modern media pipelines.</p>
           </div>
-        </div>
-
-        <div class="section-heading">
-          <span class="section-bar"></span>
-          <span>Tech Stack</span>
         </div>
         <div class="stack-pills">
           <span class="pill-badge accent">Flutter &amp; Dart</span>
           <span class="pill-badge">media_kit / libmpv</span>
           <span class="pill-badge">Python &amp; aiohttp</span>
-          <span class="pill-badge">FFmpeg Streaming</span>
+          <span class="pill-badge">FFmpeg</span>
           <span class="pill-badge">Pyrogram</span>
           <span class="pill-badge">MongoDB &amp; Firebase</span>
-          <span class="pill-badge">TMDb API</span>
         </div>
       </div>
 
       <div class="card">
         <div class="section-heading">
           <span class="section-bar"></span>
-          <span>Connect &amp; Links</span>
+          <span>Links</span>
         </div>
         <div class="contact-grid">
-          <a class="btn" href="https://github.com/nihhaall" target="_blank" rel="noopener">💻 GitHub</a>
-          <a class="btn" href="https://github.com/nihhaall/mrdb/releases" target="_blank" rel="noopener">📦 MRDb Releases</a>
-          <a class="btn" href="https://t.me/nihh_all" target="_blank" rel="noopener">✈ Telegram</a>
-          <a class="btn" href="https://t.me/FileToSpeedLink_Bot" target="_blank" rel="noopener">🤖 Stream Bot</a>
-          <a class="btn" href="https://www.instagram.com/nihh____al" target="_blank" rel="noopener">📸 Instagram</a>
-          <a class="btn" href="https://wa.me/919605945341" target="_blank" rel="noopener">💬 WhatsApp</a>
-          <a class="btn" href="mailto:nihalthoppil16@gmail.com?subject=MRDb%20Feedback">✉ Email</a>
+          {% if social_links.github %}<a class="link-btn" href="{{ social_links.github }}" target="_blank" rel="noopener">GitHub</a>{% endif %}
+          <a class="link-btn" href="https://github.com/nihhaall/mrdb/releases" target="_blank" rel="noopener">MRDb Releases</a>
+          {% if social_links.telegram %}<a class="link-btn" href="{{ social_links.telegram }}" target="_blank" rel="noopener">Telegram</a>{% endif %}
+          <a class="link-btn" href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener">Stream Bot</a>
+          {% if social_links.channel %}<a class="link-btn" href="{{ social_links.channel }}" target="_blank" rel="noopener">Channel</a>{% endif %}
+          {% if social_links.instagram %}<a class="link-btn" href="{{ social_links.instagram }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
+          {% if social_links.whatsapp %}<a class="link-btn" href="{{ social_links.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+          {% if social_links.email %}<a class="link-btn" href="{{ social_links.email }}">Email</a>{% endif %}
         </div>
       </div>
     </section>
@@ -1144,8 +1097,9 @@
     const centerPlayBtn = document.getElementById('centerPlayBtn');
     const playPauseBtn = document.getElementById('playPauseBtn');
     const speedBtn = document.getElementById('speedBtn');
-    const pipBtn = document.getElementById('pipBtn');
     const muteBtn = document.getElementById('muteBtn');
+    const fsBtn = document.getElementById('fsBtn');
+    const qualitySelect = document.getElementById('qualitySelect');
     const seekSlider = document.getElementById('seekSlider');
     const seekTooltip = document.getElementById('seekTooltip');
     const timeLabel = document.getElementById('timeLabel');
@@ -1155,12 +1109,8 @@
     const skipLeftToast = document.getElementById('skipLeftToast');
     const skipRightToast = document.getElementById('skipRightToast');
     const actionToast = document.getElementById('actionToast');
-    const lockPill = document.getElementById('lockPill');
-    const fitBtn = document.getElementById('fitBtn');
-    const fsBtn = document.getElementById('fsBtn');
     const resumeBar = document.getElementById('resumeBar');
     const resumeText = document.getElementById('resumeText');
-    const resumeGoBtn = document.getElementById('resumeGoBtn');
 
     const MSG_ID = {{ msg_id | tojson }};
     const ORIG_REL = {{ file_url | tojson }};
@@ -1192,19 +1142,12 @@
 
     const absOriginal = window.location.origin + ORIG_REL;
     const speeds = [1, 1.25, 1.5, 2, 0.75];
-    const fits = [
-      { mode: 'contain', label: 'Fit' },
-      { mode: 'cover', label: 'Zoom' },
-      { mode: 'fill', label: 'Stretch' }
-    ];
     let speedIndex = 0;
-    let fitIndex = 0;
     let currentMode = pickInitialMode();
     let transcodeOffsetSec = 0;
     let totalDurationSec = SERVER_DURATION;
     let isSeeking = false;
     let isBuffering = false;
-    let isLocked = false;
     let hideHudTimer = null;
     let fallbackTimer = null;
     let skipToastTimer = null;
@@ -1220,9 +1163,14 @@
     let triedRemuxFallback = false;
     let triedOrigFallback = false;
 
-    if (document.pictureInPictureEnabled) {
-      pipBtn.style.display = 'inline-block';
-    }
+    const SVG_PLAY_CENTER = '<svg class="svg-icon" viewBox="0 0 24 24" style="font-size:26px;margin-left:2px;"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>';
+    const SVG_PAUSE_CENTER = '<svg class="svg-icon" viewBox="0 0 24 24" style="font-size:24px;"><path d="M7 5.5h3.5v13H7zm6.5 0H17v13h-3.5z"/></svg>';
+    const SVG_PLAY_HUD = '<svg class="svg-icon" viewBox="0 0 24 24" style="font-size:15px;"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>';
+    const SVG_PAUSE_HUD = '<svg class="svg-icon" viewBox="0 0 24 24" style="font-size:14px;"><path d="M7 5.5h3.5v13H7zm6.5 0H17v13h-3.5z"/></svg>';
+    const SVG_VOL_ON = '<svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:15px;"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 5.5a9 9 0 010 13"/></svg>';
+    const SVG_VOL_OFF = '<svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:15px;"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6m0-6l6 6"/></svg>';
+    const SVG_FS_ENTER = '<svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:14px;"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>';
+    const SVG_FS_EXIT = '<svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:14px;"><path d="M8 3v3a2 2 0 01-2 2H3m18 0h-3a2 2 0 01-2-2V3m0 18v-3a2 2 0 012-2h3M3 16h3a2 2 0 012 2v3"/></svg>';
 
     function switchTab(tabName) {
       document.querySelectorAll('.nav-tab').forEach((btn) => {
@@ -1248,16 +1196,22 @@
         : (transcodeOffsetSec + (video.currentTime || 0));
     }
 
+    // NEVER fall back to video.duration in remux/transcode modes — fragmented MP4
+    // streams report the growing buffered length as video.duration.
     function effectiveDurationSec() {
       if (totalDurationSec > 0) return totalDurationSec;
-      const vd = video.duration;
-      return (Number.isFinite(vd) && vd > 0) ? vd : 0;
+      if (currentMode === 'orig') {
+        const vd = video.duration;
+        if (Number.isFinite(vd) && vd > 0) return vd;
+      }
+      return 0;
     }
 
     function updateTimelineUI(overridePosSec = null) {
       const pos = overridePosSec !== null ? overridePosSec : effectiveCurrentSec();
       const dur = effectiveDurationSec();
       if (dur > 0) {
+        seekSlider.disabled = false;
         seekSlider.max = Math.floor(dur);
         const clamped = Math.min(Math.floor(pos), Math.floor(dur));
         if (!isSeeking || overridePosSec !== null) {
@@ -1265,14 +1219,14 @@
         }
         const pct = Math.min(100, Math.max(0, (clamped / dur) * 100));
         seekSlider.style.background =
-          `linear-gradient(to right, #00e5a0 ${pct}%, rgba(255,255,255,0.22) ${pct}%)`;
+          `linear-gradient(to right, #00e5a0 ${pct}%, rgba(255,255,255,0.24) ${pct}%)`;
         timeLabel.innerHTML = `${fmtClock(pos)} <span>/ ${fmtClock(dur)}</span>`;
         durationBadge.textContent = `⏱ ${fmtClock(dur)}`;
         durationBadge.style.display = 'inline-block';
       } else {
+        seekSlider.disabled = true;
+        seekSlider.style.background = 'rgba(255,255,255,0.24)';
         timeLabel.innerHTML = `${fmtClock(pos)} <span>/ --:--</span>`;
-        durationBadge.textContent = '⏱ Detecting...';
-        durationBadge.style.display = 'inline-block';
       }
     }
 
@@ -1280,9 +1234,7 @@
       clearTimeout(actionToastTimer);
       actionToast.textContent = text;
       actionToast.classList.add('visible');
-      actionToastTimer = setTimeout(() => {
-        actionToast.classList.remove('visible');
-      }, 1500);
+      actionToastTimer = setTimeout(() => actionToast.classList.remove('visible'), 1500);
     }
 
     async function copyText(text, successMsg) {
@@ -1311,13 +1263,6 @@
       if (warn) bufferLabel.textContent = text;
     }
 
-    const SVG_PLAY_CENTER = '<svg class="svg-icon" viewBox="0 0 24 24" style="font-size:26px;margin-left:2px;"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>';
-    const SVG_PAUSE_CENTER = '<svg class="svg-icon" viewBox="0 0 24 24" style="font-size:24px;"><path d="M7 5.5h3.5v13H7zm6.5 0H17v13h-3.5z"/></svg>';
-    const SVG_PLAY_HUD = '<svg class="svg-icon" viewBox="0 0 24 24" style="font-size:15px;"><path d="M8 5.5v13l10-6.5-10-6.5z"/></svg>';
-    const SVG_PAUSE_HUD = '<svg class="svg-icon" viewBox="0 0 24 24" style="font-size:14px;"><path d="M7 5.5h3.5v13H7zm6.5 0H17v13h-3.5z"/></svg>';
-    const SVG_VOL_ON = '<svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:15px;"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 5.5a9 9 0 010 13"/></svg>';
-    const SVG_VOL_OFF = '<svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:15px;"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6m0-6l6 6"/></svg>';
-
     function syncPlayButtons() {
       const paused = video.paused;
       playPauseBtn.innerHTML = paused ? SVG_PLAY_HUD : SVG_PAUSE_HUD;
@@ -1327,23 +1272,11 @@
     }
 
     function showHudTemporarily() {
-      if (isLocked) {
-        hudBottom.classList.add('hidden');
-        return;
-      }
       hudBottom.classList.remove('hidden');
       clearTimeout(hideHudTimer);
       if (!video.paused && !isSeeking) {
-        hideHudTimer = setTimeout(() => {
-          hudBottom.classList.add('hidden');
-        }, 3200);
+        hideHudTimer = setTimeout(() => hudBottom.classList.add('hidden'), 3200);
       }
-    }
-
-    function updateQualityButtons() {
-      document.querySelectorAll('.q-btn[data-mode]').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.mode === currentMode);
-      });
     }
 
     function modeLabel(mode) {
@@ -1365,12 +1298,12 @@
       hasLoadedFrame = false;
       isBuffering = autoplay;
       currentMode = mode;
+      qualitySelect.value = mode;
       transcodeOffsetSec = mode === 'orig' ? 0 : Math.max(0, Math.floor(offsetSec));
-      updateQualityButtons();
       updateTimelineUI(transcodeOffsetSec);
       syncPlayButtons();
 
-      setStatus(`Loading ${modeLabel(mode)}...`, true);
+      setStatus(autoplay ? `Loading ${modeLabel(mode)}...` : `Ready • ${modeLabel(mode)}`, autoplay);
 
       video.src = buildSource(mode, transcodeOffsetSec);
       video.playbackRate = speeds[speedIndex];
@@ -1382,7 +1315,7 @@
         });
       }
 
-      if (mode === 'orig') {
+      if (mode === 'orig' && autoplay) {
         fallbackTimer = setTimeout(() => {
           if (!hasLoadedFrame && currentMode === 'orig' && !triedRemuxFallback) {
             triedRemuxFallback = true;
@@ -1395,7 +1328,10 @@
 
     function seekToSeconds(targetSec) {
       const dur = effectiveDurationSec();
-      const clamped = Math.max(0, dur > 0 ? Math.min(Math.floor(targetSec), Math.floor(dur)) : Math.floor(targetSec));
+      const clamped = Math.max(
+        0,
+        dur > 0 ? Math.min(Math.floor(targetSec), Math.floor(dur)) : Math.floor(targetSec)
+      );
       if (currentMode === 'orig') {
         video.currentTime = clamped;
         updateTimelineUI(clamped);
@@ -1434,8 +1370,7 @@
       }, 750);
     }
 
-    function skipBy(deltaSec, e, streakDisplay = null) {
-      if (e) e.stopPropagation();
+    function skipBy(deltaSec, streakDisplay = null) {
       showSkipToast(deltaSec, streakDisplay !== null ? streakDisplay : deltaSec);
       seekToSeconds(effectiveCurrentSec() + deltaSec);
     }
@@ -1450,40 +1385,6 @@
       showHudTemporarily();
     }
 
-    function cycleFit(e) {
-      if (e) e.stopPropagation();
-      fitIndex = (fitIndex + 1) % fits.length;
-      const nextFit = fits[fitIndex];
-      video.style.objectFit = nextFit.mode;
-      fitBtn.textContent = nextFit.label;
-      showActionToast(`Screen: ${nextFit.label}`);
-      showHudTemporarily();
-    }
-
-    function toggleLock(e) {
-      if (e) e.stopPropagation();
-      isLocked = !isLocked;
-      lockPill.classList.toggle('visible', isLocked);
-      if (isLocked) {
-        hudBottom.classList.add('hidden');
-        centerPlayBtn.classList.add('hidden');
-        showActionToast('Controls locked');
-      } else {
-        syncPlayButtons();
-        showHudTemporarily();
-        showActionToast('Controls unlocked');
-      }
-    }
-
-    function togglePip(e) {
-      if (e) e.stopPropagation();
-      if (document.pictureInPictureElement) {
-        document.exitPictureInPicture?.();
-      } else {
-        video.requestPictureInPicture?.().catch(() => {});
-      }
-    }
-
     function toggleMute(e) {
       if (e) e.stopPropagation();
       video.muted = !video.muted;
@@ -1496,9 +1397,7 @@
       if (document.fullscreenElement) {
         document.exitFullscreen?.();
       } else if (videoBox.requestFullscreen) {
-        videoBox.requestFullscreen().catch(() => {
-          video.webkitEnterFullscreen?.();
-        });
+        videoBox.requestFullscreen().catch(() => video.webkitEnterFullscreen?.());
       } else {
         video.webkitEnterFullscreen?.();
       }
@@ -1511,17 +1410,7 @@
     }
 
     videoBox.addEventListener('click', (e) => {
-      if (
-        e.target.closest('.hud-bottom') ||
-        e.target.closest('.center-play-btn') ||
-        e.target.closest('.lock-pill')
-      ) return;
-
-      if (isLocked) {
-        lockPill.classList.add('visible');
-        showActionToast('Tap Unlock at top-right');
-        return;
-      }
+      if (e.target.closest('.hud-bottom') || e.target.closest('.center-play-btn')) return;
 
       const now = Date.now();
       const rect = videoBox.getBoundingClientRect();
@@ -1532,10 +1421,11 @@
         clearTimeout(singleTapTimer);
         lastTapTime = now;
         const delta = side === 'left' ? -10 : 10;
-        skipStreakSec = (side === 'left' && skipStreakSec < 0) || (side === 'right' && skipStreakSec > 0)
-          ? skipStreakSec + delta
-          : delta;
-        skipBy(delta, null, skipStreakSec);
+        skipStreakSec =
+          (side === 'left' && skipStreakSec < 0) || (side === 'right' && skipStreakSec > 0)
+            ? skipStreakSec + delta
+            : delta;
+        skipBy(delta, skipStreakSec);
         return;
       }
 
@@ -1562,9 +1452,7 @@
 
     seekSlider.addEventListener('mousemove', (e) => {
       const rect = seekSlider.getBoundingClientRect();
-      if (rect.width > 0) {
-        showSeekTooltipForRatio((e.clientX - rect.left) / rect.width);
-      }
+      if (rect.width > 0) showSeekTooltipForRatio((e.clientX - rect.left) / rect.width);
     });
 
     seekSlider.addEventListener('mouseleave', () => {
@@ -1572,6 +1460,7 @@
     });
 
     seekSlider.addEventListener('input', () => {
+      if (effectiveDurationSec() <= 0) return;
       isSeeking = true;
       const val = Number(seekSlider.value);
       const maxVal = Number(seekSlider.max) || 1;
@@ -1591,15 +1480,12 @@
       seekToSeconds(target);
     });
 
-    const SVG_FS_ENTER = '<svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:14px;"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>';
-    const SVG_FS_EXIT = '<svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:14px;"><path d="M8 3v3a2 2 0 01-2 2H3m18 0h-3a2 2 0 01-2-2V3m0 18v-3a2 2 0 012-2h3M3 16h3a2 2 0 012 2v3"/></svg>';
-
     document.addEventListener('fullscreenchange', () => {
       fsBtn.innerHTML = document.fullscreenElement ? SVG_FS_EXIT : SVG_FS_ENTER;
     });
 
     document.addEventListener('keydown', (e) => {
-      if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       if (!document.getElementById('pane-stream').classList.contains('active')) return;
       if (e.code === 'Space' || e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -1618,14 +1504,31 @@
     video.addEventListener('loadedmetadata', () => {
       if (currentMode === 'remux' && (video.videoWidth || 0) === 0 && !triedTranscodeFallback) {
         triedTranscodeFallback = true;
-        setStatus('Switching to 360p for browser compatibility...', true);
+        setStatus('Switching to 360p...', true);
         loadMode('360', transcodeOffsetSec, !video.paused);
         return;
       }
-      if (currentMode === 'orig' && Number.isFinite(video.duration) && video.duration > 0) {
+      if (
+        currentMode === 'orig' &&
+        totalDurationSec <= 0 &&
+        Number.isFinite(video.duration) &&
+        video.duration > 0
+      ) {
         totalDurationSec = Math.round(video.duration);
       }
       updateTimelineUI();
+    });
+
+    video.addEventListener('durationchange', () => {
+      if (
+        currentMode === 'orig' &&
+        totalDurationSec <= 0 &&
+        Number.isFinite(video.duration) &&
+        video.duration > 0
+      ) {
+        totalDurationSec = Math.round(video.duration);
+        updateTimelineUI();
+      }
     });
 
     video.addEventListener('loadeddata', () => {
@@ -1687,7 +1590,7 @@
         setStatus('Trying Original...', true);
         loadMode('orig', 0, true);
       } else {
-        setStatus('Tap Play in MRDb or VLC below.', true);
+        setStatus('Try Play in MRDb or VLC below.', true);
       }
     });
 
@@ -1697,11 +1600,9 @@
         window.location.href = MRDB_RELEASES_URL;
         return;
       }
-
       const encodedFallback = encodeURIComponent(MRDB_RELEASES_URL);
-      const intentUrl =
+      window.location.href =
         `intent://open#Intent;scheme=mrdb;package=com.mrdb.flit;S.browser_fallback_url=${encodedFallback};end`;
-      window.location.href = intentUrl;
     }
 
     function openVlc() { window.location.href = `vlc://${absOriginal}`; }
@@ -1717,7 +1618,6 @@
         if (pos >= 15) {
           savedResumeSec = pos;
           resumeText.textContent = `Resume from ${fmtClock(pos)}?`;
-          resumeGoBtn.textContent = `Resume ${fmtClock(pos)}`;
           resumeBar.classList.add('visible');
         }
       } catch (_) {}
@@ -1736,24 +1636,24 @@
       try { localStorage.removeItem(`mrdb_pos_${MSG_ID}`); } catch (_) {}
     }
 
-    // Fetch exact duration immediately (with retry) if initial render didn't have it cached yet
+    // Fetch exact total duration immediately (with retries) if server didn't have it cached yet
     function fetchDurationWithRetry(attempt = 1) {
       if (totalDurationSec > 0) return;
       fetch(DURATION_API)
-        .then((r) => r.ok ? r.json() : null)
+        .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (data && data.ok && Number(data.duration) > 0) {
             totalDurationSec = Math.round(Number(data.duration));
             updateTimelineUI();
-          } else if (attempt < 2) {
-            setTimeout(() => fetchDurationWithRetry(attempt + 1), 2500);
+          } else if (attempt < 3) {
+            setTimeout(() => fetchDurationWithRetry(attempt + 1), 2200);
           } else {
             durationBadge.style.display = 'none';
           }
         })
         .catch(() => {
-          if (attempt < 2) {
-            setTimeout(() => fetchDurationWithRetry(attempt + 1), 2500);
+          if (attempt < 3) {
+            setTimeout(() => fetchDurationWithRetry(attempt + 1), 2200);
           }
         });
     }

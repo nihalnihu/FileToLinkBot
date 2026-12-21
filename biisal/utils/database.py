@@ -7,6 +7,82 @@ from bson.binary import Binary
 import motor.motor_asyncio
 
 
+DEFAULT_SOCIAL_LINKS = {
+    "telegram": "https://t.me/nihh_all",
+    "channel": "https://t.me/TG_BotCreator",
+    "support": "https://t.me/TG_BotCreator",
+    "instagram": "https://www.instagram.com/nihh____al",
+    "github": "https://github.com/nihhaall",
+    "whatsapp": "https://wa.me/919605945341",
+    "email": "mailto:nihalthoppil16@gmail.com?subject=MRDb%20Feedback",
+}
+
+SOCIAL_LINK_LABELS = {
+    "telegram": "Telegram",
+    "channel": "Channel",
+    "support": "Support",
+    "instagram": "Instagram",
+    "github": "GitHub",
+    "whatsapp": "WhatsApp",
+    "email": "Email",
+}
+
+
+def normalize_social_url(key: str, raw_value: str) -> str:
+    """Normalizes user-entered URLs/@handles/phones for social link buttons."""
+    val = (raw_value or "").strip()
+    if not val or val.lower() in ("off", "none", "disable", "disabled", "clear", "remove", "-"):
+        return ""
+
+    low = val.lower()
+    if low.startswith(("javascript:", "data:", "vbscript:")):
+        raise ValueError("Unsupported URL scheme.")
+
+    if key == "email":
+        if low.startswith("mailto:"):
+            return val
+        if "@" in val and " " not in val:
+            return f"mailto:{val}"
+        raise ValueError("Please enter a valid email address or mailto: link.")
+
+    if key == "whatsapp":
+        if low.startswith(("http://", "https://")):
+            return val
+        if low.startswith("wa.me/"):
+            return f"https://{val}"
+        digits = re.sub(r"\D", "", val)
+        if len(digits) >= 7:
+            return f"https://wa.me/{digits}"
+        raise ValueError("Please enter a valid WhatsApp URL or phone number with country code.")
+
+    if low.startswith(("http://", "https://")):
+        return val
+
+    handle = val.lstrip("@")
+    if key in ("telegram", "channel", "support"):
+        if low.startswith(("t.me/", "telegram.me/")):
+            return f"https://{val}"
+        if " " not in handle and "/" not in handle:
+            return f"https://t.me/{handle}"
+        return f"https://{val}"
+
+    if key == "instagram":
+        if low.startswith("instagram.com/") or low.startswith("www.instagram.com/"):
+            return f"https://{val}"
+        if " " not in handle and "/" not in handle:
+            return f"https://www.instagram.com/{handle}"
+        return f"https://{val}"
+
+    if key == "github":
+        if low.startswith("github.com/") or low.startswith("www.github.com/"):
+            return f"https://{val}"
+        if " " not in handle and "/" not in handle:
+            return f"https://github.com/{handle}"
+        return f"https://{val}"
+
+    return f"https://{val}"
+
+
 class Database:
     def __init__(self, uri, database_name):
         self._client = motor.motor_asyncio.AsyncIOMotorClient(uri)
@@ -375,6 +451,33 @@ class Database:
             upsert=True,
         )
         return await self.get_ai_settings()
+
+    async def get_social_links(self) -> dict:
+        doc = await self.settings.find_one({"_id": "social_links"}, {"_id": 0})
+        links = dict(DEFAULT_SOCIAL_LINKS)
+        if doc:
+            for key in DEFAULT_SOCIAL_LINKS:
+                if key in doc:
+                    links[key] = str(doc.get(key) or "").strip()
+        return links
+
+    async def save_social_links(self, updates: dict) -> dict:
+        set_fields = {
+            "updated_at": datetime.datetime.utcnow().isoformat() + "Z",
+        }
+        for key, value in updates.items():
+            if key in DEFAULT_SOCIAL_LINKS:
+                set_fields[key] = str(value or "").strip()
+        await self.settings.update_one(
+            {"_id": "social_links"},
+            {"$set": set_fields},
+            upsert=True,
+        )
+        return await self.get_social_links()
+
+    async def reset_social_links(self) -> dict:
+        await self.settings.delete_one({"_id": "social_links"})
+        return dict(DEFAULT_SOCIAL_LINKS)
 
     async def total_banned_count(self):
         return await self.bannedList.count_documents({})
