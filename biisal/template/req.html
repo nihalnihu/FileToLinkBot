@@ -591,6 +591,148 @@
       border-color: rgba(0, 229, 160, 0.3);
     }
 
+    .action-toast {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      background: rgba(6, 8, 15, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 6;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .action-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .lock-pill {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 7;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(6, 8, 15, 0.86);
+      border: 1px solid rgba(0, 229, 160, 0.45);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .lock-pill.visible { display: inline-flex; }
+
+    .resume-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(0, 229, 160, 0.08);
+      border-top: 1px solid rgba(0, 229, 160, 0.2);
+      font-size: 12.5px;
+      flex-wrap: wrap;
+    }
+
+    .resume-bar.visible { display: flex; }
+
+    .resume-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .resume-btn {
+      background: var(--accent);
+      color: #04140f;
+      border: none;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .resume-dismiss {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .code-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .code-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .code-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 12.5px;
+      background: rgba(0, 229, 160, 0.1);
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+
+    .code-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
     .actions {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
@@ -755,6 +897,8 @@
 
           <div class="skip-toast left" id="skipLeftToast">-10s</div>
           <div class="skip-toast right" id="skipRightToast">+10s</div>
+          <div class="action-toast" id="actionToast"></div>
+          <button class="lock-pill" id="lockPill" onclick="toggleLock(event)">🔓 Unlock</button>
 
           <div class="center-overlay">
             <div class="buffer-box" id="bufferBox">
@@ -789,16 +933,26 @@
                 <div class="time-label" id="timeLabel">00:00 <span>/ --:--</span></div>
               </div>
               <div class="hud-right">
-                <button class="hud-btn" id="speedBtn" onclick="cycleSpeed(event)">1x</button>
-                <button class="hud-btn" id="pipBtn" onclick="togglePip(event)" style="display:none;">PiP</button>
-                <button class="hud-btn" id="muteBtn" aria-label="Mute or unmute" onclick="toggleMute(event)">
+                <button class="hud-btn" id="speedBtn" onclick="cycleSpeed(event)" title="Playback speed">1x</button>
+                <button class="hud-btn" id="fitBtn" onclick="cycleFit(event)" title="Video aspect ratio">Fit</button>
+                <button class="hud-btn" id="pipBtn" onclick="togglePip(event)" style="display:none;" title="Picture in Picture">PiP</button>
+                <button class="hud-btn" id="muteBtn" aria-label="Mute or unmute" onclick="toggleMute(event)" title="Mute / Unmute">
                   <svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:15px;"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 5.5a9 9 0 010 13"/></svg>
                 </button>
-                <button class="hud-btn" aria-label="Fullscreen" onclick="toggleFullscreen(event)">
+                <button class="hud-btn" id="lockBtn" aria-label="Lock controls" onclick="toggleLock(event)" title="Lock controls">🔒</button>
+                <button class="hud-btn" id="fsBtn" aria-label="Fullscreen" onclick="toggleFullscreen(event)" title="Fullscreen">
                   <svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:14px;"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+
+        <div class="resume-bar" id="resumeBar">
+          <span id="resumeText">Resume where you left off?</span>
+          <div class="resume-actions">
+            <button class="resume-btn" id="resumeGoBtn" onclick="resumeSavedPosition()">Resume</button>
+            <button class="resume-dismiss" onclick="dismissResume()">Dismiss</button>
           </div>
         </div>
 
@@ -838,8 +992,18 @@
         <div class="file-row">
           <div class="file-title">{{ file_name }}</div>
           <div class="badge-row">
-            <span class="pill-badge accent" id="durationBadge" style="display:none;">--:--</span>
+            <span class="pill-badge accent" id="durationBadge">⏱ Detecting...</span>
             <span class="pill-badge">{{ file_size }}</span>
+          </div>
+        </div>
+        <div class="code-bar">
+          <div class="code-info">
+            <span>Stream Code:</span>
+            <span class="code-value" id="streamCodeText">{{ stream_code }}</span>
+          </div>
+          <div class="code-btns">
+            <button class="mini-btn" onclick="copyText('{{ stream_code }}', 'Stream code copied!')">Copy Code</button>
+            <button class="mini-btn" onclick="copyText(window.location.href, 'Stream link copied!')">Copy Link</button>
           </div>
         </div>
         <div class="actions">
@@ -990,7 +1154,15 @@
     const statusMsg = document.getElementById('statusMsg');
     const skipLeftToast = document.getElementById('skipLeftToast');
     const skipRightToast = document.getElementById('skipRightToast');
+    const actionToast = document.getElementById('actionToast');
+    const lockPill = document.getElementById('lockPill');
+    const fitBtn = document.getElementById('fitBtn');
+    const fsBtn = document.getElementById('fsBtn');
+    const resumeBar = document.getElementById('resumeBar');
+    const resumeText = document.getElementById('resumeText');
+    const resumeGoBtn = document.getElementById('resumeGoBtn');
 
+    const MSG_ID = {{ msg_id | tojson }};
     const ORIG_REL = {{ file_url | tojson }};
     const REMUX_REL = {{ remux_url | tojson }};
     const T720_REL = {{ transcode_720_url | tojson }};
@@ -1020,16 +1192,29 @@
 
     const absOriginal = window.location.origin + ORIG_REL;
     const speeds = [1, 1.25, 1.5, 2, 0.75];
+    const fits = [
+      { mode: 'contain', label: 'Fit' },
+      { mode: 'cover', label: 'Zoom' },
+      { mode: 'fill', label: 'Stretch' }
+    ];
     let speedIndex = 0;
+    let fitIndex = 0;
     let currentMode = pickInitialMode();
     let transcodeOffsetSec = 0;
     let totalDurationSec = SERVER_DURATION;
     let isSeeking = false;
     let isBuffering = false;
+    let isLocked = false;
     let hideHudTimer = null;
     let fallbackTimer = null;
     let skipToastTimer = null;
+    let actionToastTimer = null;
+    let singleTapTimer = null;
     let lastTapTime = 0;
+    let lastTapSide = null;
+    let skipStreakSec = 0;
+    let lastSavedPos = -1;
+    let savedResumeSec = 0;
     let hasLoadedFrame = false;
     let triedTranscodeFallback = false;
     let triedRemuxFallback = false;
@@ -1086,6 +1271,37 @@
         durationBadge.style.display = 'inline-block';
       } else {
         timeLabel.innerHTML = `${fmtClock(pos)} <span>/ --:--</span>`;
+        durationBadge.textContent = '⏱ Detecting...';
+        durationBadge.style.display = 'inline-block';
+      }
+    }
+
+    function showActionToast(text) {
+      clearTimeout(actionToastTimer);
+      actionToast.textContent = text;
+      actionToast.classList.add('visible');
+      actionToastTimer = setTimeout(() => {
+        actionToast.classList.remove('visible');
+      }, 1500);
+    }
+
+    async function copyText(text, successMsg) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showActionToast(successMsg);
+      } catch (_) {
+        showActionToast('Could not copy');
       }
     }
 
@@ -1111,6 +1327,10 @@
     }
 
     function showHudTemporarily() {
+      if (isLocked) {
+        hudBottom.classList.add('hidden');
+        return;
+      }
       hudBottom.classList.remove('hidden');
       clearTimeout(hideHudTimer);
       if (!video.paused && !isSeeking) {
@@ -1200,19 +1420,23 @@
       showHudTemporarily();
     }
 
-    function showSkipToast(delta) {
+    function showSkipToast(delta, displayDelta = delta) {
       clearTimeout(skipToastTimer);
-      skipLeftToast.classList.toggle('visible', delta < 0);
-      skipRightToast.classList.toggle('visible', delta > 0);
+      const isBack = delta < 0;
+      skipLeftToast.textContent = `${displayDelta}s`;
+      skipRightToast.textContent = `+${displayDelta}s`;
+      skipLeftToast.classList.toggle('visible', isBack);
+      skipRightToast.classList.toggle('visible', !isBack);
       skipToastTimer = setTimeout(() => {
         skipLeftToast.classList.remove('visible');
         skipRightToast.classList.remove('visible');
-      }, 650);
+        skipStreakSec = 0;
+      }, 750);
     }
 
-    function skipBy(deltaSec, e) {
+    function skipBy(deltaSec, e, streakDisplay = null) {
       if (e) e.stopPropagation();
-      showSkipToast(deltaSec);
+      showSkipToast(deltaSec, streakDisplay !== null ? streakDisplay : deltaSec);
       seekToSeconds(effectiveCurrentSec() + deltaSec);
     }
 
@@ -1222,7 +1446,33 @@
       const nextRate = speeds[speedIndex];
       video.playbackRate = nextRate;
       speedBtn.textContent = `${nextRate}x`;
+      showActionToast(`Speed: ${nextRate}x`);
       showHudTemporarily();
+    }
+
+    function cycleFit(e) {
+      if (e) e.stopPropagation();
+      fitIndex = (fitIndex + 1) % fits.length;
+      const nextFit = fits[fitIndex];
+      video.style.objectFit = nextFit.mode;
+      fitBtn.textContent = nextFit.label;
+      showActionToast(`Screen: ${nextFit.label}`);
+      showHudTemporarily();
+    }
+
+    function toggleLock(e) {
+      if (e) e.stopPropagation();
+      isLocked = !isLocked;
+      lockPill.classList.toggle('visible', isLocked);
+      if (isLocked) {
+        hudBottom.classList.add('hidden');
+        centerPlayBtn.classList.add('hidden');
+        showActionToast('Controls locked');
+      } else {
+        syncPlayButtons();
+        showHudTemporarily();
+        showActionToast('Controls unlocked');
+      }
     }
 
     function togglePip(e) {
@@ -1255,26 +1505,50 @@
     }
 
     function selectMode(mode) {
+      if (mode === currentMode) return;
       const pos = effectiveCurrentSec();
       loadMode(mode, mode === 'orig' ? 0 : pos, true);
     }
 
     videoBox.addEventListener('click', (e) => {
-      if (e.target.closest('.hud-bottom') || e.target.closest('.center-play-btn')) return;
+      if (
+        e.target.closest('.hud-bottom') ||
+        e.target.closest('.center-play-btn') ||
+        e.target.closest('.lock-pill')
+      ) return;
+
+      if (isLocked) {
+        lockPill.classList.add('visible');
+        showActionToast('Tap Unlock at top-right');
+        return;
+      }
+
       const now = Date.now();
       const rect = videoBox.getBoundingClientRect();
       const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
-      if (now - lastTapTime < 280) {
-        lastTapTime = 0;
-        skipBy(relX < 0.45 ? -10 : 10);
+      const side = relX < 0.42 ? 'left' : 'right';
+
+      if (now - lastTapTime < 280 && lastTapSide === side) {
+        clearTimeout(singleTapTimer);
+        lastTapTime = now;
+        const delta = side === 'left' ? -10 : 10;
+        skipStreakSec = (side === 'left' && skipStreakSec < 0) || (side === 'right' && skipStreakSec > 0)
+          ? skipStreakSec + delta
+          : delta;
+        skipBy(delta, null, skipStreakSec);
         return;
       }
+
       lastTapTime = now;
-      if (hudBottom.classList.contains('hidden')) {
-        showHudTemporarily();
-      } else {
-        togglePlay();
-      }
+      lastTapSide = side;
+      clearTimeout(singleTapTimer);
+      singleTapTimer = setTimeout(() => {
+        if (hudBottom.classList.contains('hidden')) {
+          showHudTemporarily();
+        } else {
+          togglePlay();
+        }
+      }, 235);
     });
 
     function showSeekTooltipForRatio(ratio) {
@@ -1310,7 +1584,18 @@
       const target = Number(seekSlider.value);
       isSeeking = false;
       seekTooltip.classList.remove('visible');
+      if (effectiveDurationSec() <= 0) {
+        showActionToast('Duration still loading...');
+        return;
+      }
       seekToSeconds(target);
+    });
+
+    const SVG_FS_ENTER = '<svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:14px;"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>';
+    const SVG_FS_EXIT = '<svg class="svg-stroke" viewBox="0 0 24 24" style="font-size:14px;"><path d="M8 3v3a2 2 0 01-2 2H3m18 0h-3a2 2 0 01-2-2V3m0 18v-3a2 2 0 012-2h3M3 16h3a2 2 0 012 2v3"/></svg>';
+
+    document.addEventListener('fullscreenchange', () => {
+      fsBtn.innerHTML = document.fullscreenElement ? SVG_FS_EXIT : SVG_FS_ENTER;
     });
 
     document.addEventListener('keydown', (e) => {
@@ -1375,6 +1660,14 @@
 
     video.addEventListener('timeupdate', () => {
       if (!isSeeking) updateTimelineUI();
+      const pos = Math.floor(effectiveCurrentSec());
+      const dur = Math.floor(effectiveDurationSec());
+      if (pos >= 15 && (dur <= 0 || pos < dur - 15) && Math.abs(pos - lastSavedPos) >= 3) {
+        lastSavedPos = pos;
+        try {
+          localStorage.setItem(`mrdb_pos_${MSG_ID}`, JSON.stringify({ pos, dur, ts: Date.now() }));
+        } catch (_) {}
+      }
     });
 
     video.addEventListener('error', () => {
@@ -1415,19 +1708,61 @@
     function openMx() { window.location.href = `intent:${absOriginal}#Intent;package=com.mxtech.videoplayer.ad;end`; }
     function openPlayit() { window.location.href = `playit://playerv2/video?url=${encodeURIComponent(absOriginal)}`; }
 
-    // Fetch exact duration asynchronously if initial render didn't have it cached yet
-    if (totalDurationSec <= 0) {
+    function checkSavedResume() {
+      try {
+        const raw = localStorage.getItem(`mrdb_pos_${MSG_ID}`);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        const pos = Number(parsed?.pos || 0);
+        if (pos >= 15) {
+          savedResumeSec = pos;
+          resumeText.textContent = `Resume from ${fmtClock(pos)}?`;
+          resumeGoBtn.textContent = `Resume ${fmtClock(pos)}`;
+          resumeBar.classList.add('visible');
+        }
+      } catch (_) {}
+    }
+
+    function resumeSavedPosition() {
+      resumeBar.classList.remove('visible');
+      if (savedResumeSec > 0) {
+        seekToSeconds(savedResumeSec);
+        showActionToast(`Resumed at ${fmtClock(savedResumeSec)}`);
+      }
+    }
+
+    function dismissResume() {
+      resumeBar.classList.remove('visible');
+      try { localStorage.removeItem(`mrdb_pos_${MSG_ID}`); } catch (_) {}
+    }
+
+    // Fetch exact duration immediately (with retry) if initial render didn't have it cached yet
+    function fetchDurationWithRetry(attempt = 1) {
+      if (totalDurationSec > 0) return;
       fetch(DURATION_API)
         .then((r) => r.ok ? r.json() : null)
         .then((data) => {
           if (data && data.ok && Number(data.duration) > 0) {
             totalDurationSec = Math.round(Number(data.duration));
             updateTimelineUI();
+          } else if (attempt < 2) {
+            setTimeout(() => fetchDurationWithRetry(attempt + 1), 2500);
+          } else {
+            durationBadge.style.display = 'none';
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (attempt < 2) {
+            setTimeout(() => fetchDurationWithRetry(attempt + 1), 2500);
+          }
+        });
     }
 
+    if (totalDurationSec <= 0) {
+      fetchDurationWithRetry(1);
+    }
+
+    checkSavedResume();
     updateTimelineUI(0);
     syncPlayButtons();
     loadMode(currentMode, 0, false);

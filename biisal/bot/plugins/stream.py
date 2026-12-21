@@ -234,7 +234,7 @@ async def private_receive_handler(c: Client, m: Message):
         file_size = get_media_file_size(m)
         stream_code = f"MRDB-{log_msg.id}-{file_hash.upper()}"
         stream_link = f"{Var.URL}watch/{file_hash}{log_msg.id}"
-        online_link = f"{Var.URL}{file_hash}{log_msg.id}"
+        online_link = f"{Var.URL}{file_hash}{log_msg.id}?dl=1"
 
         is_owner = bool(m.from_user and (m.from_user.id in Var.OWNER_ID))
         is_video, mime_type = _is_video_media(m)
@@ -306,7 +306,7 @@ async def channel_receive_handler(bot, broadcast):
         log_msg = await broadcast.forward(chat_id=Var.BIN_CHANNEL)
         file_hash = get_hash(log_msg)
         stream_link = f"{Var.URL}watch/{file_hash}{log_msg.id}"
-        online_link = f"{Var.URL}{file_hash}{log_msg.id}"
+        online_link = f"{Var.URL}{file_hash}{log_msg.id}?dl=1"
         await log_msg.reply_text(
             text=f"**Channel Name:** `{broadcast.chat.title}`\n**CHANNEL ID:** `{broadcast.chat.id}`\n**Rᴇǫᴜᴇsᴛ ᴜʀʟ:** {stream_link}",
             quote=True
