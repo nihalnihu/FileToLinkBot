@@ -41,7 +41,8 @@ class Var(object):
     
     else:
         ON_HEROKU = False
-    FQDN = str(getenv('FQDN') or getenv('KOYEB_PUBLIC_DOMAIN') or 'BIND_ADRESS:PORT') if not ON_HEROKU or getenv('FQDN', '') else APP_NAME+'.herokuapp.com'
+    _raw_fqdn = str(getenv('FQDN') or getenv('KOYEB_PUBLIC_DOMAIN') or f'{BIND_ADRESS}:{PORT}') if not ON_HEROKU or getenv('FQDN', '') else APP_NAME+'.herokuapp.com'
+    FQDN = _raw_fqdn.strip().removeprefix('https://').removeprefix('http://').rstrip('/')
     HAS_SSL = _parse_bool(getenv('HAS_SSL'), True)
     if HAS_SSL:
         URL = "https://{}/".format(FQDN)
