@@ -17,7 +17,9 @@ def _extract_string_field(fields: dict, keys: tuple[str, ...]) -> str:
 
 
 async def _fetch_doc_fields(session: aiohttp.ClientSession, doc_path: str) -> dict:
-    project_id = getattr(Var, "FIREBASE_PROJECT_ID", "fire-fa173") or "fire-fa173"
+    project_id = (getattr(Var, "FIREBASE_PROJECT_ID", "") or "").strip()
+    if not project_id:
+        return {}
     url = (
         f"https://firestore.googleapis.com/v1/projects/{project_id}"
         f"/databases/(default)/documents/{doc_path}"

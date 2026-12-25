@@ -31,10 +31,10 @@ class Var(object):
     PORT = int(getenv('PORT', '8080'))
     BIND_ADRESS = str(getenv('WEB_SERVER_BIND_ADDRESS', '0.0.0.0'))
     PING_INTERVAL = int(environ.get("PING_INTERVAL", "1200"))  # 20 minutes
-    OWNER_ID = [int(x) for x in os.environ.get("OWNER_ID", "1107626477").split()]
+    OWNER_ID = [int(x) for x in os.environ.get("OWNER_ID", "").split() if x.strip()]
     NO_PORT = _parse_bool(getenv('NO_PORT'), False)
     APP_NAME = None
-    OWNER_USERNAME = str(getenv('OWNER_USERNAME', 'nihh_all'))
+    OWNER_USERNAME = str(getenv('OWNER_USERNAME', ''))
     if 'DYNO' in environ:
         ON_HEROKU = True
         APP_NAME = str(getenv('APP_NAME')) #dont need to fill anything here
@@ -48,13 +48,13 @@ class Var(object):
     else:
         URL = "http://{}/".format(FQDN)
     DATABASE_URL = str(getenv('DATABASE_URL', ''))
-    UPDATES_CHANNEL = str(getenv('UPDATES_CHANNEL', 'mv_rockers')) 
+    UPDATES_CHANNEL = str(getenv('UPDATES_CHANNEL', '')) 
     BANNED_CHANNELS = list(set(int(x) for x in str(getenv("BANNED_CHANNELS", "")).split()))   
     BAN_CHNL = list(set(int(x) for x in str(getenv("BAN_CHNL", "")).split()))   
-    BAN_ALERT = str(getenv('BAN_ALERT' , '<b>ʏᴏᴜʀ ᴀʀᴇ ʙᴀɴɴᴇᴅ ᴛᴏ ᴜsᴇ ᴛʜɪs ʙᴏᴛ.Pʟᴇᴀsᴇ ᴄᴏɴᴛᴀᴄᴛ @nihh_all ᴛᴏ ʀᴇsᴏʟᴠᴇ ᴛʜᴇ ɪssᴜᴇ!!</b>'))
-    FIREBASE_PROJECT_ID = str(getenv('FIREBASE_PROJECT_ID', 'fire-fa173'))
+    BAN_ALERT = str(getenv('BAN_ALERT' , '<b>ʏᴏᴜ ᴀʀᴇ ʙᴀɴɴᴇᴅ ғʀᴏᴍ ᴜsɪɴɢ ᴛʜɪs ʙᴏᴛ. Pʟᴇᴀsᴇ ᴄᴏɴᴛᴀᴄᴛ ᴛʜᴇ ʙᴏᴛ ᴏᴡɴᴇʀ ᴛᴏ ʀᴇsᴏʟᴠᴇ ᴛʜᴇ ɪssᴜᴇ!!</b>'))
+    FIREBASE_PROJECT_ID = str(getenv('FIREBASE_PROJECT_ID', ''))
     MRDB_APP_URL = str(getenv('MRDB_APP_URL', ''))
-    OWNER_ADMIN_KEY = str(getenv('OWNER_ADMIN_KEY', 'mrdb-owner-admin'))
+    OWNER_ADMIN_KEY = str(getenv('OWNER_ADMIN_KEY', ''))
     GEMINI_API_KEY = str(getenv('GEMINI_API_KEY', ''))
-    TMDB_API_KEY = str(getenv('TMDB_API_KEY', '38ed19dab876e12b797aaa54db51b633'))
+    TMDB_API_KEY = str(getenv('TMDB_API_KEY', ''))
     AUTO_AI_RENAME = _parse_bool(getenv('AUTO_AI_RENAME'), True)
