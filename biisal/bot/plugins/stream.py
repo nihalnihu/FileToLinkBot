@@ -190,7 +190,7 @@ File Size: {}
 <i>(Tap code to copy)</i>
 
 📱 Watch in MRDb App:
-Open <b>MRDb</b> → <b>About</b> → <b>Stream</b>, paste the code, and tap <b>Play</b>.
+Open <b>MRDb</b> → <b>Account</b> → <b>My Telegram Files</b> (or paste the code to play).
 
 📥 Direct Download: {}
 ▶️ Watch Online: {}</b>"""
