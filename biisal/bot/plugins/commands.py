@@ -27,6 +27,7 @@ db = Database(Var.DATABASE_URL, Var.name)
 _pending_social_edit = {}
 
 _MRDB_CODE_RE = re.compile(r"\b(MRDB-\d+-[A-Za-z0-9]+)\b", re.IGNORECASE)
+_MRDB_CONNECT_RE = re.compile(r"^connect_([A-Za-z0-9_-]{8,80})$", re.IGNORECASE)
 
 SRT_TXT = (
     "<b>Hey {}!</b>\n\n"
@@ -288,6 +289,43 @@ async def start(b, m: Message):
 
     if not await _check_updates_channel(b, m):
         return
+
+    # Support deep-link `/start connect_<token>` from MRDb app auth
+    if len(m.command) > 1:
+        arg = m.command[1].strip()
+        m_connect = _MRDB_CONNECT_RE.match(arg)
+        if m_connect:
+            token = m_connect.group(1)
+            await db.save_telegram_link_token(
+                token=token,
+                telegram_user_id=m.from_user.id,
+                username=uname,
+                first_name=m.from_user.first_name or "",
+                last_name=m.from_user.last_name or "",
+                is_owner=_is_owner(m.from_user.id),
+            )
+            return_url = f"{Var.URL}api/link/open?token={token}"
+            return await m.reply_text(
+                text=(
+                    "<b>✅ MRDb Account Connected!</b>\n\n"
+                    f"Linked Telegram user: <b>{html.escape(full_name or m.from_user.first_name or 'User')}</b> "
+                    f"(<code>{m.from_user.id}</code>)\n\n"
+                    "Tap <b>Open MRDb App</b> below (or switch back to MRDb) — it will auto-verify automatically.\n"
+                    "Any movie or video file you send here will show up in your MRDb Cloud Stream."
+                ),
+                quote=True,
+                disable_web_page_preview=True,
+                reply_markup=InlineKeyboardMarkup(
+                    [
+                        [
+                            InlineKeyboardButton(
+                                "📱 Open MRDb App",
+                                url=return_url,
+                            )
+                        ]
+                    ]
+                ),
+            )
 
     # Support deep-link `/start MRDB-...`
     if len(m.command) > 1 and _MRDB_CODE_RE.match(m.command[1].strip()):

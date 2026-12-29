@@ -2,6 +2,7 @@
 #(c) Adarsh-Goel
 import datetime
 import re
+import secrets
 from typing import Optional
 from bson.binary import Binary
 import motor.motor_asyncio
@@ -92,6 +93,7 @@ class Database:
         self.videos = self.db.videos
         self.thumbnails = self.db.thumbnails
         self.settings = self.db.settings
+        self.link_tokens = self.db.link_tokens
 
     def new_user(self, id, name: str = None, username: str = None):
         doc = dict(
@@ -183,12 +185,15 @@ class Database:
         limit: int = 20,
         skip: int = 0,
         include_hidden: bool = False,
+        uploader_tg_id: Optional[int] = None,
     ):
         query = {}
         if not include_hidden:
             query["hidden_for_users"] = {"$ne": True}
         if tmdb_id is not None:
             query["tmdb_id"] = int(tmdb_id)
+        if uploader_tg_id is not None:
+            query["uploader_tg_id"] = int(uploader_tg_id)
         if query_text and query_text.strip():
             safe_q = re.escape(query_text.strip())
             pattern = {"$regex": safe_q, "$options": "i"}
@@ -518,6 +523,86 @@ class Database:
             .limit(max_items)
         )
         return await cursor.to_list(length=max_items)
+
+    async def count_user_videos(
+        self,
+        uploader_tg_id: int,
+        query_text: str = None,
+        include_hidden: bool = False,
+    ) -> int:
+        query = {"uploader_tg_id": int(uploader_tg_id)}
+        if not include_hidden:
+            query["hidden_for_users"] = {"$ne": True}
+        if query_text and query_text.strip():
+            safe_q = re.escape(query_text.strip())
+            pattern = {"$regex": safe_q, "$options": "i"}
+            query["$or"] = [
+                {"title": pattern},
+                {"file_name": pattern},
+                {"stream_code": pattern},
+                {"tmdb_title": pattern},
+                {"alt_title": pattern},
+            ]
+        return await self.videos.count_documents(query)
+
+    async def save_telegram_link_token(
+        self,
+        token: str,
+        telegram_user_id: int,
+        username: str = "",
+        first_name: str = "",
+        last_name: str = "",
+        is_owner: bool = False,
+    ) -> dict:
+        clean_token = str(token or "").strip()
+        if not clean_token:
+            raise ValueError("Missing link token")
+
+        existing = await self.link_tokens.find_one(
+            {"token": clean_token}, {"_id": 0, "auth_token": 1}
+        )
+        auth_token = (
+            str(existing.get("auth_token") or "").strip()
+            if existing
+            else ""
+        ) or secrets.token_urlsafe(24)
+        now_iso = datetime.datetime.utcnow().isoformat() + "Z"
+        doc = {
+            "token": clean_token,
+            "connected": True,
+            "status": "connected",
+            "telegram_user_id": int(telegram_user_id),
+            "username": str(username or "").strip().lstrip("@"),
+            "first_name": str(first_name or "").strip(),
+            "last_name": str(last_name or "").strip(),
+            "is_owner": bool(is_owner),
+            "auth_token": auth_token,
+            "connected_at": now_iso,
+        }
+        await self.link_tokens.update_one(
+            {"token": clean_token},
+            {"$set": doc},
+            upsert=True,
+        )
+        return doc
+
+    async def get_telegram_link_token(self, token: str) -> Optional[dict]:
+        clean_token = str(token or "").strip()
+        if not clean_token:
+            return None
+        return await self.link_tokens.find_one(
+            {"token": clean_token}, {"_id": 0}
+        )
+
+    async def get_user_by_auth_token(self, auth_token: str) -> Optional[dict]:
+        clean_auth = str(auth_token or "").strip()
+        if not clean_auth:
+            return None
+        return await self.link_tokens.find_one(
+            {"auth_token": clean_auth, "connected": True},
+            {"_id": 0},
+            sort=[("connected_at", -1)],
+        )
     
 
     

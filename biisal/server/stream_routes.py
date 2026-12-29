@@ -5,6 +5,7 @@
 import re
 import time
 import math
+import html as html_lib
 import asyncio
 import contextlib
 import logging
@@ -375,6 +376,163 @@ async def transcode_video_handler(request: web.Request):
         return web.Response(status=500, text=str(e))
 
 
+async def _resolve_telegram_auth_session(request: web.Request):
+    token = (
+        request.headers.get("X-Telegram-Auth")
+        or request.rel_url.query.get("auth_token")
+        or ""
+    ).strip()
+    if not token:
+        return None
+    return await _video_db.get_user_by_auth_token(token)
+
+
+@routes.get("/api/link/status", allow_head=True)
+async def telegram_link_status_handler(request: web.Request):
+    try:
+        token = (request.rel_url.query.get("token") or "").strip()
+        if not token:
+            return web.json_response(
+                {"ok": False, "connected": False, "error": "Missing token"},
+                status=400,
+            )
+        doc = await _video_db.get_telegram_link_token(token)
+        if not doc or not doc.get("connected") or not doc.get("telegram_user_id"):
+            return web.json_response({"ok": True, "connected": False})
+
+        return web.json_response(
+            {
+                "ok": True,
+                "connected": True,
+                "telegram_user_id": int(doc["telegram_user_id"]),
+                "username": doc.get("username") or "",
+                "first_name": doc.get("first_name") or "",
+                "last_name": doc.get("last_name") or "",
+                "is_owner": bool(doc.get("is_owner")),
+                "auth_token": doc.get("auth_token") or "",
+            }
+        )
+    except Exception as e:
+        logging.critical(e.with_traceback(None))
+        return web.json_response({"ok": False, "connected": False, "error": str(e)}, status=500)
+
+
+@routes.get("/api/link/open", allow_head=True)
+async def telegram_link_open_app_handler(request: web.Request):
+    token = (request.rel_url.query.get("token") or "").strip()
+    encoded_token = quote_plus(token)
+    deep_link = f"mrdb://telegram-linked?token={encoded_token}" if encoded_token else "mrdb://telegram-linked"
+    intent_link = (
+        f"intent://telegram-linked?token={encoded_token}#Intent;scheme=mrdb;package=com.mrdb.flit;end"
+        if encoded_token
+        else "intent://telegram-linked#Intent;scheme=mrdb;package=com.mrdb.flit;end"
+    )
+    safe_deep_link = html_lib.escape(deep_link, quote=True)
+    safe_intent_link = html_lib.escape(intent_link, quote=True)
+    body = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="refresh" content="0;url={safe_deep_link}" />
+  <title>Opening MRDb...</title>
+  <style>
+    body {{
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #06080f; color: #fff; display: flex; min-height: 100vh;
+      align-items: center; justify-content: center; text-align: center; padding: 24px;
+    }}
+    .card {{
+      max-width: 380px; width: 100%; background: #10141f; border: 1px solid #1e2434;
+      border-radius: 20px; padding: 28px 22px;
+    }}
+    .btn {{
+      display: inline-block; margin-top: 18px; padding: 14px 24px; border-radius: 14px;
+      background: #00e5a0; color: #04140f; font-weight: 800; text-decoration: none;
+    }}
+    p {{ color: rgba(255,255,255,.72); font-size: 14px; line-height: 1.5; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Telegram Connected</h2>
+    <p>Returning to the MRDb app to finish sign-in automatically...</p>
+    <a class="btn" href="{safe_intent_link}">Open MRDb App</a>
+  </div>
+  <script>
+    setTimeout(function() {{ window.location.href = {deep_link!r}; }}, 60);
+  </script>
+</body>
+</html>"""
+    return web.Response(
+        text=body,
+        content_type="text/html",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+    )
+
+
+@routes.get("/api/my-videos", allow_head=True)
+async def list_my_videos_handler(request: web.Request):
+    try:
+        session = await _resolve_telegram_auth_session(request)
+        if not session or not session.get("telegram_user_id"):
+            return web.json_response(
+                {"ok": False, "error": "Telegram authentication required"},
+                status=401,
+            )
+        auth_tg_id = int(session["telegram_user_id"])
+        raw_req_id = (
+            request.rel_url.query.get("tg_user_id")
+            or request.rel_url.query.get("uploader_tg_id")
+            or ""
+        ).strip()
+        if raw_req_id and raw_req_id.isdigit() and int(raw_req_id) != auth_tg_id:
+            return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+        query_text = request.rel_url.query.get("q")
+        limit_raw = request.rel_url.query.get("limit", "20")
+        limit = int(limit_raw) if limit_raw.isdigit() else 20
+        offset_raw = (
+            request.rel_url.query.get("offset")
+            or request.rel_url.query.get("skip")
+            or "0"
+        )
+        offset = int(offset_raw) if offset_raw.isdigit() else 0
+
+        rows = await _video_db.get_videos(
+            query_text=query_text,
+            limit=limit,
+            skip=offset,
+            include_hidden=False,
+            uploader_tg_id=auth_tg_id,
+        )
+        total_count = await _video_db.count_user_videos(
+            uploader_tg_id=auth_tg_id,
+            query_text=query_text,
+            include_hidden=False,
+        )
+        base_url = _resolve_base_url(request)
+        items = [
+            _format_video_row(row, base_url)
+            for row in rows
+            if row.get("msg_id") is not None and row.get("hash")
+        ]
+        clamped_limit = max(1, min(limit, 100))
+        return web.json_response(
+            {
+                "ok": True,
+                "user_scoped": True,
+                "count": len(items),
+                "total": total_count,
+                "has_more": (offset + len(rows)) < total_count and len(rows) >= clamped_limit,
+                "videos": items,
+            }
+        )
+    except Exception as e:
+        logging.critical(e.with_traceback(None))
+        return web.json_response({"ok": False, "error": str(e)}, status=500)
+
+
 @routes.get("/api/videos", allow_head=True)
 async def list_videos_handler(request: web.Request):
     try:
@@ -389,6 +547,21 @@ async def list_videos_handler(request: web.Request):
             or "0"
         )
         offset = int(offset_raw) if offset_raw.isdigit() else 0
+        uploader_raw = (request.rel_url.query.get("uploader_tg_id") or "").strip()
+        uploader_tg_id = None
+        if uploader_raw and uploader_raw.isdigit():
+            req_uid = int(uploader_raw)
+            session = await _resolve_telegram_auth_session(request)
+            if _is_owner_request(request) or (
+                session and int(session.get("telegram_user_id") or 0) == req_uid
+            ):
+                uploader_tg_id = req_uid
+            else:
+                return web.json_response(
+                    {"ok": False, "error": "Unauthorized user filter"},
+                    status=401,
+                )
+
         include_hidden = _is_owner_request(request) and (
             (request.rel_url.query.get("include_hidden") or "").strip().lower()
             in ("1", "true", "yes")
@@ -399,6 +572,7 @@ async def list_videos_handler(request: web.Request):
             limit=limit,
             skip=offset,
             include_hidden=include_hidden,
+            uploader_tg_id=uploader_tg_id,
         )
         base_url = _resolve_base_url(request)
 
@@ -414,7 +588,14 @@ async def list_videos_handler(request: web.Request):
             "has_more": len(rows) >= clamped_limit,
             "videos": items,
         }
-        if _is_owner_request(request):
+        if uploader_tg_id is not None:
+            payload["user_scoped"] = True
+            payload["total"] = await _video_db.count_user_videos(
+                uploader_tg_id=uploader_tg_id,
+                query_text=query_text,
+                include_hidden=include_hidden,
+            )
+        elif _is_owner_request(request):
             payload["total"] = await _video_db.total_videos_count()
         return web.json_response(payload)
     except Exception as e:
@@ -961,6 +1142,8 @@ async def watch_stream_handler(request: web.Request):
 
 @routes.get(r"/{path:\S+}", allow_head=True)
 async def stream_handler(request: web.Request):
+    if request.path.startswith("/api/"):
+        return web.json_response({"ok": False, "error": "Endpoint not found"}, status=404)
     try:
         id, secure_hash = _parse_stream_path_and_hash(
             request, request.match_info["path"]
@@ -970,8 +1153,10 @@ async def stream_handler(request: web.Request):
         raise web.HTTPForbidden(text=e.message)
     except FIleNotFound as e:
         raise web.HTTPNotFound(text=e.message)
-    except (AttributeError, BadStatusLine, ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
-        pass
+    except AttributeError:
+        raise web.HTTPNotFound(text="Not Found")
+    except (BadStatusLine, ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
+        return web.Response(status=499)
     except Exception as e:
         logging.critical(e.with_traceback(None))
         raise web.HTTPInternalServerError(text=str(e))

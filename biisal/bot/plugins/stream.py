@@ -125,6 +125,7 @@ async def _background_index_and_clean(
                 "caption": clean_caption,
                 "tmdb_id": tmdb_id,
                 "duration": max(0, int(tg_duration or 0)),
+                "uploader_tg_id": int(user_id),
                 "uploaded_by_owner": is_owner,
                 "created_at": datetime.datetime.utcnow().isoformat() + "Z",
             }
