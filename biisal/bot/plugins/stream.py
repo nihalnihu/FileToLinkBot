@@ -28,6 +28,46 @@ from biisal.utils.ai_cleaner import auto_clean_filename_with_ai
 db = Database(Var.DATABASE_URL, Var.name)
 
 
+_rename_queue: Optional[asyncio.Queue] = None
+_rename_worker_task: Optional[asyncio.Task] = None
+
+
+def _ensure_rename_worker() -> asyncio.Queue:
+    global _rename_queue, _rename_worker_task
+    if _rename_queue is None:
+        _rename_queue = asyncio.Queue()
+    if _rename_worker_task is None or _rename_worker_task.done():
+        _rename_worker_task = asyncio.create_task(_rename_queue_worker())
+    return _rename_queue
+
+
+async def _rename_queue_worker():
+    """Processes Gemini AI renames sequentially in FIFO order so bulk movie
+    uploads never overwhelm Gemini rate limits or get skipped."""
+    queue = _rename_queue
+    if queue is None:
+        return
+    while True:
+        job = await queue.get()
+        try:
+            msg_id, file_name, file_hash, caption, has_explicit_tmdb = job
+            await _auto_clean_video_metadata(
+                msg_id,
+                file_name,
+                file_hash,
+                caption=caption,
+                has_explicit_tmdb=has_explicit_tmdb,
+            )
+            await _capture_and_store_thumbnail(msg_id, file_name, file_hash)
+            # Gentle pacing between bulk items so Gemini RPM stays healthy.
+            if not queue.empty():
+                await asyncio.sleep(0.6)
+        except Exception as exc:
+            print(f"Queued AI rename/thumb worker error: {exc}")
+        finally:
+            queue.task_done()
+
+
 async def _auto_clean_video_metadata(
     msg_id: int,
     file_name: str,
@@ -35,26 +75,28 @@ async def _auto_clean_video_metadata(
     caption: Optional[str] = None,
     has_explicit_tmdb: bool = False,
 ):
-    if os.environ.get("AUTO_AI_RENAME", "true").strip().lower() in ("0", "false", "no"):
-        return
-    try:
-        ai_settings = await db.get_ai_settings()
-        updates = await auto_clean_filename_with_ai(
-            file_name,
-            msg_id=msg_id,
-            file_hash=file_hash,
-            gemini_api_key_override=ai_settings.get("gemini_api_key"),
-            prompt_preset=ai_settings.get("prompt_preset"),
-            tmdb_api_key=Var.TMDB_API_KEY,
-            caption=caption,
-        )
-        if updates:
-            if has_explicit_tmdb:
-                for k in ("tmdb_id", "tmdb_title", "tmdb_poster", "tmdb_year"):
-                    updates.pop(k, None)
-            await db.update_video_metadata(str(msg_id), updates)
-    except Exception as exc:
-        print(f"Background AI metadata clean failed for {msg_id}: {exc}")
+    for attempt in range(2):
+        try:
+            ai_settings = await db.get_ai_settings()
+            updates = await auto_clean_filename_with_ai(
+                file_name,
+                msg_id=msg_id,
+                file_hash=file_hash,
+                gemini_api_key_override=ai_settings.get("gemini_api_key"),
+                prompt_preset=ai_settings.get("prompt_preset"),
+                tmdb_api_key=Var.TMDB_API_KEY,
+                caption=caption,
+            )
+            if updates:
+                if has_explicit_tmdb:
+                    for k in ("tmdb_id", "tmdb_title", "tmdb_poster", "tmdb_year"):
+                        updates.pop(k, None)
+                await db.update_video_metadata(str(msg_id), updates)
+                return
+        except Exception as exc:
+            print(f"Background AI metadata clean failed for {msg_id} (attempt {attempt + 1}): {exc}")
+        if attempt == 0:
+            await asyncio.sleep(1.5)
 
 
 async def _capture_and_store_thumbnail(msg_id: int, file_name: str, file_hash: str):
@@ -112,6 +154,7 @@ async def _background_index_and_clean(
 
     clean_caption = (caption or "").strip()
     title, tmdb_id = _parse_video_caption(clean_caption, file_name)
+    now_iso = datetime.datetime.utcnow().isoformat() + "Z"
     try:
         await db.add_video(
             {
@@ -127,17 +170,20 @@ async def _background_index_and_clean(
                 "duration": max(0, int(tg_duration or 0)),
                 "uploader_tg_id": int(user_id),
                 "uploaded_by_owner": is_owner,
-                "created_at": datetime.datetime.utcnow().isoformat() + "Z",
+                "created_at": now_iso,
+                "updated_at": now_iso,
             }
         )
-        await _auto_clean_video_metadata(
-            int(log_msg.id),
-            file_name,
-            file_hash,
-            caption=clean_caption,
-            has_explicit_tmdb=tmdb_id is not None,
+        queue = _ensure_rename_worker()
+        await queue.put(
+            (
+                int(log_msg.id),
+                file_name,
+                file_hash,
+                clean_caption,
+                tmdb_id is not None,
+            )
         )
-        await _capture_and_store_thumbnail(int(log_msg.id), file_name, file_hash)
     except Exception as db_err:
         print(f"Failed to index video for app stream: {db_err}")
 

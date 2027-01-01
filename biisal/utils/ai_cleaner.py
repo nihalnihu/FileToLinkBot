@@ -260,22 +260,39 @@ async def _call_ai_json(
         or (getattr(Var, "GEMINI_API_KEY", "") or os.environ.get("GEMINI_API_KEY", "")).strip()
     )
     if gemini_key:
-        url = (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"gemini-3.8-flash:generateContent?key={gemini_key}"
-        )
         payload = {
             "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
             "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"},
         }
-        try:
-            async with session.post(url, json=payload) as resp:
-                if 200 <= resp.status < 300:
-                    body = await resp.json()
-                    return str(body["candidates"][0]["content"]["parts"][0]["text"]), "Bot Gemini"
-        except Exception:
-            pass
+        for model in ("gemini-2.5-flash", "gemini-2.0-flash"):
+            url = (
+                "https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{model}:generateContent?key={gemini_key}"
+            )
+            for attempt in range(3):
+                try:
+                    async with session.post(url, json=payload) as resp:
+                        if 200 <= resp.status < 300:
+                            body = await resp.json()
+                            text = str(body["candidates"][0]["content"]["parts"][0]["text"])
+                            if text.strip():
+                                return text, "Bot Gemini"
+                        elif resp.status in (429, 500, 502, 503, 504) and attempt < 2:
+                            retry_after = resp.headers.get("Retry-After")
+                            try:
+                                delay = min(8.0, max(1.0, float(retry_after))) if retry_after else (1.5 * (attempt + 1))
+                            except (TypeError, ValueError):
+                                delay = 1.5 * (attempt + 1)
+                            await asyncio.sleep(delay)
+                            continue
+                        elif resp.status == 404:
+                            break
+                except Exception:
+                    if attempt < 2:
+                        await asyncio.sleep(1.0 * (attempt + 1))
+                        continue
+                break
 
     poll_payload = {
         "model": "openai",

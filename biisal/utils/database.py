@@ -210,7 +210,7 @@ class Database:
         offset = max(0, int(skip))
         cursor = (
             self.videos.find(query, {"_id": 0})
-            .sort("created_at", -1)
+            .sort([("updated_at", -1), ("created_at", -1), ("msg_id", -1)])
             .skip(offset)
             .limit(max_items)
         )
