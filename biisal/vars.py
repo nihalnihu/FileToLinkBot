@@ -55,7 +55,7 @@ class Var(object):
     BAN_ALERT = str(getenv('BAN_ALERT' , '<b>ʏᴏᴜ ᴀʀᴇ ʙᴀɴɴᴇᴅ ғʀᴏᴍ ᴜsɪɴɢ ᴛʜɪs ʙᴏᴛ. Pʟᴇᴀsᴇ ᴄᴏɴᴛᴀᴄᴛ ᴛʜᴇ ʙᴏᴛ ᴏᴡɴᴇʀ ᴛᴏ ʀᴇsᴏʟᴠᴇ ᴛʜᴇ ɪssᴜᴇ!!</b>'))
     FIREBASE_PROJECT_ID = str(getenv('FIREBASE_PROJECT_ID', ''))
     MRDB_APP_URL = str(getenv('MRDB_APP_URL', ''))
-    OWNER_ADMIN_KEY = str(getenv('OWNER_ADMIN_KEY', ''))
+    OWNER_ADMIN_KEY = str(getenv('OWNER_ADMIN_KEY') or 'mrdb-owner-admin').strip() or 'mrdb-owner-admin'
     GEMINI_API_KEY = str(getenv('GEMINI_API_KEY', ''))
     TMDB_API_KEY = str(getenv('TMDB_API_KEY', ''))
     AUTO_AI_RENAME = _parse_bool(getenv('AUTO_AI_RENAME'), True)
